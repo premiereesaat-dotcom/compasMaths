@@ -441,6 +441,38 @@
     }
     return bonneReponse(val, st);
   }
+  /* Une case à remplir dans une liste d'étapes. aide() : ce qu'on montre en cas d'erreur ; fini(gain, donnee) à la fin. */
+  function caseReponse(liste, st, aide, fini) {
+    let essais = 0;
+    const li = document.createElement('li');
+    li.className = 'en-cours';
+    li.innerHTML = `<span class="pas-q">${fmt(st.q)}</span>
+      <form class="saisie mini" autocomplete="off"><input aria-label="Ta réponse" placeholder="${esc(st.indice || '?')}" enterkeyhint="done"><button class="btn principal">OK</button><button type="button" class="btn discret" data-coup>Un coup de pouce</button></form>
+      <p class="pas-retour" aria-live="polite"></p>`;
+    liste.appendChild(li);
+    const champ = li.querySelector('input'), form = li.querySelector('form'), ret = li.querySelector('.pas-retour');
+    if (matchMedia('(pointer: fine)').matches) champ.focus({ preventScroll: true });
+    const valider = (gain, montre) => {
+      form.outerHTML = `<b class="pas-rep ${montre ? 'donnee' : ''}">${fmt(st.affiche || String(Array.isArray(st.exact) ? st.exact[0] : st.exact || montrerRep(st)))}</b>`;
+      ret.innerHTML = montre ? `<span class="petit">${st.aide ? fmt(st.aide) : ''}</span>` : '';
+      li.className = montre ? 'donne' : 'reussi';
+      fini(gain, montre);
+    };
+    const aider = () => { ret.innerHTML = `<span class="coup">${fmt(st.aide || 'Regarde le schéma : les couleurs montrent quoi calculer.')}</span>`; aide(); };
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      const v = bonneEtape(champ.value, st);
+      if (v === null) { ret.innerHTML = '<span class="coup">Écris seulement un nombre, par exemple 12 ou 3/4.</span>'; return; }
+      if (v === true) return valider(essais === 0 ? 1 : 0.5, false);
+      if (v === 'presque') { ret.innerHTML = `<span class="coup">C'est la bonne valeur, mais ${fmt(st.presque || 'on attend une autre écriture.')}</span>`; champ.select(); return; }
+      essais++;
+      if (essais < 2) { aider(); champ.select(); } else valider(0, true);
+    };
+    li.querySelector('[data-coup]').onclick = () => { essais = Math.max(essais, 1); aider(); champ.focus(); };
+  }
+
+  /* Après un calcul décortiqué (paliers 1 et 2) : « Refais-le en entier maintenant », d'abord le même calcul,
+     puis avec d'autres valeurs. L'exercice fournit e.entier (le même calcul, d'un seul coup) et e.autre() (un calcul du même genre). */
   function guide(a, zone, terminer) {
     const N = a.exercices ? a.exercices.length : (a.n || 6);
     let k = 0, points = 0, total = 0;
@@ -450,51 +482,59 @@
       zone.innerHTML = `<div class="guide"><p class="petit">Calcul ${k + 1} sur ${N}${e.palier ? ` · <span class="palier p${e.palier}">${PALIERS[e.palier]}</span>` : ''}</p>
         <h2>${fmt(e.q)}</h2>
         ${e.schema ? (e.cache ? '<p><button class="btn discret" data-methode>Montre-moi la méthode</button></p><div class="schema" hidden></div>' : '<div class="schema"></div>') : ''}
-        <ol class="pas"></ol><div class="retour" aria-live="polite"></div></div>`;
-      const sch = zone.querySelector('.schema'), liste = zone.querySelector('.pas');
+        <ol class="pas"></ol><div class="reprises"></div><div class="retour" aria-live="polite"></div></div>`;
+      const sch = zone.querySelector('.schema'), liste = zone.querySelector('.pas'), reprises = zone.querySelector('.reprises');
       const majSchema = i => { if (sch) sch.innerHTML = dessinSchema(i); };
       majSchema(0);
       const bm = zone.querySelector('[data-methode]');
-      if (bm) bm.onclick = () => { sch.hidden = false; bm.remove(); };
+      const ouvrirSchema = () => { if (sch && sch.hidden) { sch.hidden = false; if (bm) bm.remove(); } };
+      if (bm) bm.onclick = ouvrirSchema;
+      const suite = (texte, valide) => {
+        const r = zone.querySelector('.retour');
+        r.innerHTML = `${texte}<button class="btn principal" data-suite>${valide ? 'Je valide : j\'ai appris à faire ✓ ' : ''}${k + 1 < N ? (valide ? '· calcul suivant' : 'Calcul suivant') : (valide ? '· voir le résultat' : 'Voir le résultat')}</button>`;
+        const b = r.querySelector('[data-suite]'); b.focus({ preventScroll: true });
+        b.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        b.onclick = () => { k++; if (k < N) montrer(); else { zone.innerHTML = `<p class="bilan-q">${pct(total ? points / total : 1)} de réussite</p>`; terminer(total ? points / total : null); } };
+      };
+      /* Une reprise : un titre, l'énoncé, une seule case. L'aide est du texte : plus de schéma. */
+      const reprise = (titre, ex, fini) => {
+        const bloc = document.createElement('section');
+        bloc.className = 'reprise';
+        bloc.innerHTML = `<h3>${fmt(titre)}</h3><p class="reprise-q">${fmt(ex.q)}</p><ol class="pas"></ol>`;
+        reprises.appendChild(bloc);
+        bloc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const st = ex.etapes[0];
+        total++;
+        caseReponse(bloc.querySelector('.pas'), st, () => {}, (gain, donnee) => { points += gain; fini(donnee); });
+      };
       let i = 0;
       const etape = () => {
-        if (i >= e.etapes.length) {
-          majSchema(i);
-          const r = zone.querySelector('.retour');
-          r.innerHTML = `<p class="bien"><b>Bravo !</b> ${e.bravo ? fmt(e.bravo) : ''}</p><button class="btn principal" data-suite>${k + 1 < N ? 'Calcul suivant' : 'Voir le résultat'}</button>`;
-          const b = r.querySelector('[data-suite]'); b.focus();
-          b.onclick = () => { k++; if (k < N) montrer(); else { zone.innerHTML = `<p class="bilan-q">${pct(total ? points / total : 1)} de réussite</p>`; terminer(total ? points / total : null); } };
+        if (i < e.etapes.length) {
+          total++;
+          caseReponse(liste, e.etapes[i], ouvrirSchema, gain => { points += gain; i++; majSchema(i); etape(); });
           return;
         }
-        const st = e.etapes[i];
-        let essais = 0;
-        total++;
-        const li = document.createElement('li');
-        li.className = 'en-cours';
-        li.innerHTML = `<span class="pas-q">${fmt(st.q)}</span>
-          <form class="saisie mini" autocomplete="off"><input aria-label="Ta réponse" placeholder="${esc(st.indice || '?')}" enterkeyhint="done"><button class="btn principal">OK</button><button type="button" class="btn discret" data-coup>Un coup de pouce</button></form>
-          <p class="pas-retour" aria-live="polite"></p>`;
-        liste.appendChild(li);
-        const champ = li.querySelector('input'), form = li.querySelector('form'), ret = li.querySelector('.pas-retour');
-        if (matchMedia('(pointer: fine)').matches) champ.focus({ preventScroll: true });
-        const valider = (gain, montre) => {
-          points += gain;
-          form.outerHTML = `<b class="pas-rep ${montre ? 'donnee' : ''}">${fmt(st.affiche || String(Array.isArray(st.exact) ? st.exact[0] : st.exact || montrerRep(st)))}</b>`;
-          ret.innerHTML = montre ? `<span class="petit">${st.aide ? fmt(st.aide) : ''}</span>` : '';
-          li.className = montre ? 'donne' : 'reussi';
-          i++; majSchema(i); etape();
-        };
-        const aider = () => { ret.innerHTML = `<span class="coup">${fmt(st.aide || 'Regarde le schéma : les couleurs montrent quoi calculer.')}</span>`; if (sch && sch.hidden) { sch.hidden = false; if (bm) bm.remove(); } };
-        form.onsubmit = ev => {
-          ev.preventDefault();
-          const v = bonneEtape(champ.value, st);
-          if (v === null) { ret.innerHTML = '<span class="coup">Écris seulement un nombre, par exemple 12 ou 3/4.</span>'; return; }
-          if (v === true) return valider(essais === 0 ? 1 : 0.5, false);
-          if (v === 'presque') { ret.innerHTML = `<span class="coup">C'est la bonne valeur, mais ${fmt(st.presque || 'on attend une autre écriture.')}</span>`; champ.select(); return; }
-          essais++;
-          if (essais < 2) { aider(); champ.select(); } else valider(0, true);
-        };
-        li.querySelector('[data-coup]').onclick = () => { essais = Math.max(essais, 1); aider(); champ.focus(); };
+        majSchema(i);
+        if (!e.entier) { suite(`<p class="bien"><b>Bravo !</b> ${e.bravo ? fmt(e.bravo) : ''}</p>`); return; }
+        /* Les parties sont faites : on refait le calcul en entier, puis avec d'autres valeurs. */
+        const r = zone.querySelector('.retour');
+        r.innerHTML = `<p class="bien"><b>Tu as fait toutes les parties du calcul.</b> ${e.bravo ? fmt(e.bravo) : ''}<br>Maintenant, refais-le en entier, d'un seul coup, sans regarder le schéma.</p>`;
+        if (sch) {
+          sch.hidden = true;
+          const rv = document.createElement('p');
+          rv.innerHTML = '<button class="btn discret">Revoir le schéma</button>';
+          rv.firstChild.onclick = () => { sch.hidden = false; rv.remove(); };
+          sch.before(rv);
+        }
+        reprise('1. Refais-le en entier maintenant', e.entier, donnee1 => {
+          const autre = e.autre ? e.autre() : null;
+          if (!autre) { suite('<p class="bien"><b>Bien joué.</b></p>', !donnee1); return; }
+          r.innerHTML = `<p class="${donnee1 ? 'oups' : 'bien'}">${donnee1 ? 'Pas grave : regarde la réponse, puis essaie' : '<b>Exact !</b> Et maintenant, la même chose'} avec d'autres valeurs.</p>`;
+          reprise('2. Avec d\'autres valeurs', autre, donnee2 => {
+            const ok = !donnee1 && !donnee2;
+            suite(ok ? '<p class="bien"><b>Tu as appris à faire ce calcul.</b> Bravo !</p>' : '<p class="oups">Presque ! Le calcul suivant te redonne les étapes : c\'est en répétant que ça rentre.</p>', ok);
+          });
+        });
       };
       etape();
     };
@@ -602,7 +642,17 @@
   if (!PLAN.length) route();
 
   /* Pour vérifier les réponses depuis la console : COMPAS.verifier('3/4', { rep: 0.75 }). */
-  window.COMPAS = { verifier: bonneReponse, evaluer, fmt, lignes };
+  /* Fabrique un calcul guidé avec sa reprise : le même calcul d'un seul coup (palier 3), puis un autre tirage. */
+  function reprendre(exo, tirer, palier, k) {
+    const liste = t => Array.isArray(t) ? t : [t];
+    const args = liste(tirer(k)), e = exo(...args, palier);
+    if (palier < 3) {
+      e.entier = exo(...args, 3);
+      e.autre = () => { let b, n = 0; do { b = liste(tirer(k)); } while (JSON.stringify(b) === JSON.stringify(args) && ++n < 20); return exo(...b, 3); };
+    }
+    return e;
+  }
+  window.COMPAS = { verifier: bonneReponse, evaluer, fmt, lignes, reprendre };
 
   /* ---------- Fonctionnement hors ligne (seulement sur le vrai site) ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

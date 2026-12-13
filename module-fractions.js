@@ -80,7 +80,7 @@ window.MODULES = window.MODULES || {};
     const N = a * c, D = b * d, [n2, d2] = irreductible(N, D), simp = n2 !== N;
     const q = intro || `Calcule {${a}|${b}} × {${c}|${d}}`;
     if (palier === 3) return { palier, q, cache: true, schema: i => dessinMul(a, b, c, d, i ? 3 : 0, true),
-      etapes: [{ q: `Résultat, sous forme de fraction ${simp ? 'simplifiée' : ''} :`, exact: exactes(n2, d2), presque: 'simplifie-la : divise le haut et le bas par le même nombre.', aide: `En haut ${a} × ${c} = ${N}, en bas ${b} × ${d} = ${D}${simp ? `, puis on divise les deux par ${N / n2}` : ''}.`, affiche: ecrire(n2, d2) }] };
+      etapes: [{ q: `Résultat, sous forme de fraction${simp ? ' simplifiée' : ''} :`, exact: exactes(n2, d2), presque: 'simplifie-la : divise le haut et le bas par le même nombre.', aide: `En haut ${a} × ${c} = ${N}, en bas ${b} × ${d} = ${D}${simp ? `, puis on divise les deux par ${N / n2}` : ''}.`, affiche: ecrire(n2, d2) }] };
     const etapes = [
       { q: `En haut, [r:${a} × ${c}] = ?`, rep: N, aide: `On multiplie les deux nombres du haut : ${a} × ${c}.` },
       { q: `En bas, [b:${b} × ${d}] = ?`, rep: D, aide: `On multiplie les deux nombres du bas : ${b} × ${d}.` }
@@ -92,7 +92,7 @@ window.MODULES = window.MODULES || {};
     const N = a * d, D = b * c, [n2, d2] = irreductible(N, D), simp = n2 !== N;
     const q = `Calcule {${a}|${b}} ÷ {${c}|${d}}`;
     if (palier === 3) return { palier, q, cache: true, schema: i => dessinDiv(a, b, c, d, i ? 4 : 0, true),
-      etapes: [{ q: `Résultat, sous forme de fraction ${simp ? 'simplifiée' : ''} :`, exact: exactes(n2, d2), presque: 'simplifie-la.', aide: `On retourne {${c}|${d}} en {${d}|${c}}, puis {${a}|${b}} × {${d}|${c}} = {${N}|${D}}${simp ? ` = {${n2}|${d2}}` : ''}.`, affiche: ecrire(n2, d2) }] };
+      etapes: [{ q: `Résultat, sous forme de fraction${simp ? ' simplifiée' : ''} :`, exact: exactes(n2, d2), presque: 'simplifie-la.', aide: `On retourne {${c}|${d}} en {${d}|${c}}, puis {${a}|${b}} × {${d}|${c}} = {${N}|${D}}${simp ? ` = {${n2}|${d2}}` : ''}.`, affiche: ecrire(n2, d2) }] };
     const etapes = [
       { q: `On retourne la 2ᵉ fraction. L'inverse de {${c}|${d}} est ?`, exact: [`${d}/${c}`].concat(c === 1 ? [`${d}`] : []), presque: `écris-la sous la forme ${d}/${c}.`, aide: `Le haut passe en bas, le bas passe en haut : {[v:${d}]|[v:${c}]}.`, affiche: `${d}/${c}` },
       { q: `En haut, [r:${a} × ${d}] = ?`, rep: N, aide: `${a} × ${d}.` },
@@ -128,6 +128,7 @@ window.MODULES = window.MODULES || {};
     return { palier, q, schema: i => dessinAdd(a, b, c, d, i, palier === 1), etapes: suiteAdd(b, d).map(x => et[x]), bravo: `{${a}|${b}} + {${c}|${d}} = {${S}|${m}}${n2 !== S ? ` = {${n2}|${d2}}` : ''}` };
   }
   /* Le schéma de simplification commence avec une étape « chercher g » aux paliers 2 et 3 : on décale l'affichage. */
+  const R = (...x) => window.COMPAS.reprendre(...x);
   const simpEtapes = e => e.decale ? Object.assign({}, e, { schema: (s => i => s(Math.max(0, i - 1)))(e.schema) }) : e;
 
   /* Tirages de difficulté croissante (k = numéro du calcul, de 0 à n − 1).
@@ -173,28 +174,28 @@ window.MODULES = window.MODULES || {};
         ] },
       { id: 'mul-1', type: 'guide', titre: 'Multiplier · 1. Avec les flèches', n: 5,
         consigne: 'Suis les flèches : rouge en haut, bleu en bas. Remplis une case à la fois. Le bouton « Un coup de pouce » est là pour toi.',
-        fabrique: k => k === 2 ? exoMul(3, 1, 2, 7, 1, 'Calcule 3 × {2|7}. (Un entier, c\'est une fraction sur 1 : 3 = {3|1}.)') : exoMul(...tirerMul(k), 1) },
+        fabrique: k => k === 2 ? Object.assign(exoMul(3, 1, 2, 7, 1, 'Calcule 3 × {2|7}. (Un entier, c\'est une fraction sur 1 : 3 = {3|1}.)'), { entier: exoMul(3, 1, 2, 7, 3, 'Calcule 3 × {2|7}'), autre: () => exoMul(H.ent(2, 5), 1, ...fr(3, 9), 3) }) : R(exoMul, tirerMul, 1, k) },
       { id: 'mul-2', type: 'guide', titre: 'Multiplier · 2. Avec les couleurs', n: 6,
         consigne: 'Plus de flèches, mais les couleurs sont toujours là. Les calculs deviennent un peu plus grands.',
-        fabrique: k => exoMul(...tirerMul(k + 1), 2) },
+        fabrique: k => R(exoMul, tirerMul, 2, k + 1) },
       { id: 'mul-3', type: 'guide', titre: 'Multiplier · 3. Tout seul', n: 6,
         consigne: 'Tu écris directement le résultat. Si tu hésites, « Montre-moi la méthode » affiche le schéma.',
         fabrique: k => exoMul(...tirerMul(k + 1), 3) },
       { id: 'div-1', type: 'guide', titre: 'Diviser · 1. Avec les flèches', n: 5,
         consigne: 'Diviser par une fraction, c\'est multiplier par son inverse. D\'abord on [v:retourne] la deuxième fraction, puis on multiplie comme avant.',
-        fabrique: k => exoDiv(...tirerDiv(k), 1) },
+        fabrique: k => R(exoDiv, tirerDiv, 1, k) },
       { id: 'div-2', type: 'guide', titre: 'Diviser · 2. Avec les couleurs', n: 6,
         consigne: 'Même méthode, sans les flèches.',
-        fabrique: k => exoDiv(...tirerDiv(k + 1), 2) },
+        fabrique: k => R(exoDiv, tirerDiv, 2, k + 1) },
       { id: 'div-3', type: 'guide', titre: 'Diviser · 3. Tout seul', n: 6,
         consigne: 'Écris directement le résultat. La méthode reste disponible.',
         fabrique: k => exoDiv(...tirerDiv(k + 1), 3) },
       { id: 'simp', type: 'guide', titre: 'Simplifier, pas à pas', n: 6,
         consigne: 'Les deux premiers calculs te donnent le nombre par lequel diviser. Ensuite, c\'est toi qui le cherches. Les deux derniers, tu les fais seul.',
-        fabrique: k => simpEtapes(exoSimp(...tirerSimp(k), k < 2 ? 1 : k < 4 ? 2 : 3)) },
+        fabrique: k => simpEtapes(R(exoSimp, tirerSimp, k < 2 ? 1 : k < 4 ? 2 : 3, k)) },
       { id: 'add', type: 'guide', titre: 'Additionner, pas à pas', n: 6,
         consigne: 'On commence avec le même dénominateur. Puis il faudra d\'abord trouver un bas commun (les flèches vertes), et les flèches disparaissent à la fin.',
-        fabrique: k => exoAdd(...tirerAdd(k), k < 4 ? 1 : k < 5 ? 2 : 3) },
+        fabrique: k => R(exoAdd, tirerAdd, k < 4 ? 1 : k < 5 ? 2 : 3, k) },
       { id: 'bilan', type: 'guide', titre: 'Bilan : un peu de tout, tout seul', final: true, n: 8,
         consigne: 'Huit calculs mélangés, sans flèches. La méthode reste disponible sur demande. 70 % pour valider.',
         fabrique: k => [() => exoMul(...tirerMul(4), 3), () => exoDiv(...tirerDiv(3), 3), () => simpEtapes(exoSimp(...tirerSimp(2), 3)), () => exoAdd(...tirerAdd(4), 3)][k % 4]() }

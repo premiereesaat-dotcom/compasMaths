@@ -42,9 +42,15 @@ Dans « Les fractions pas à pas », « Nombres et calculs » (priorités) et «
 - palier 3 : l'élève écrit directement le résultat, et le bouton « Montre-moi la méthode » réaffiche le schéma.
 Les calculs sont tirés au hasard, de plus en plus difficiles : on peut refaire chaque palier autant qu'on veut. Un bouton « Un coup de pouce » donne une aide à chaque case, et après deux essais la réponse s'affiche : rien n'est bloquant.
 
+Aux paliers 1 et 2, une fois toutes les cases remplies, vient la reprise :
+1. « Refais-le en entier maintenant » : le même calcul, d'un seul coup, schéma masqué (un bouton permet de le revoir) ;
+2. « Avec d'autres valeurs » : un calcul du même genre, tout seul ;
+3. si les deux sont justes du premier coup ou au deuxième essai, le bouton « Je valide : j'ai appris à faire » passe au calcul suivant. Sinon, l'élève voit la réponse et continue : le calcul suivant redonne les étapes.
+
 ## Historique des mises à jour
 - Première version : quinze modules.
 - Bases guidées pas à pas : ajouter `module-fractions.js`, et remplacer `app.js`, `style.css`, `plan.js`, `sw.js`, `svg.js`, `positionnement.js`, `module-nombres.js`, `module-litteral.js` et `README.md`. La progression des élèves est conservée.
+- Refaire le calcul en entier : remplacer `app.js`, `style.css`, `sw.js`, `module-fractions.js`, `module-nombres.js`, `module-litteral.js` et `README.md`. La progression des élèves est conservée.
 
 ## Bon à savoir
 - Après un dépôt sur GitHub, le site met quelques minutes à se mettre à jour en ligne.

@@ -24,6 +24,7 @@ window.MODULES = window.MODULES || {};
   const dessinDouble = (a, b, fleches) => `<svg viewBox="0 0 380 120" class="graphe schema-svg" role="img" aria-label="Double distributivité">${marq}
     ${txt(30, '(')}${txt(60, 'x', 'tr')}${txt(100, a < 0 ? '−' : '+')}${txt(135, Math.abs(a), 'tb')}${txt(165, ')')}${txt(200, '(')}${txt(235, 'x')}${txt(275, b < 0 ? '−' : '+')}${txt(315, Math.abs(b))}${txt(345, ')')}
     ${fleches ? arcD(60, 232, 'r', 46) + arcD(60, 312, 'r', 70) + `<path class="sc-fl fb" d="M135 94C135 124 232 124 232 94" marker-end="url(#fd-b)"/><path class="sc-fl fb" d="M135 94C135 134 312 134 312 94" marker-end="url(#fd-b)"/>` : ''}</svg>`;
+  const R = (...x) => window.COMPAS.reprendre(...x);
   function exoDev(k, b, palier) {
     const L = window.COMPAS.lignes, rep = `${k}x+${k * b}`.replace('+-', '-');
     const res = `${terme(k, true)} ${k * b < 0 ? '−' : '+'} ${Math.abs(k * b)}`;
@@ -102,19 +103,19 @@ window.MODULES = window.MODULES || {};
         ] },
       { id: 'dev-1', type: 'guide', titre: 'Développer · 1. Avec les flèches', n: 5,
         consigne: 'Le nombre devant la parenthèse multiplie chaque terme : suis la flèche rouge, puis la flèche bleue.',
-        fabrique: k => exoDev(...tirerDev(k), 1) },
+        fabrique: k => R(exoDev, tirerDev, 1, k) },
       { id: 'dev-2', type: 'guide', titre: 'Développer · 2. Avec les couleurs', n: 6,
         consigne: 'Plus d\'explication, mais les couleurs restent. Attention aux nombres négatifs.',
-        fabrique: k => exoDev(...tirerDev(k + 1), 2) },
+        fabrique: k => R(exoDev, tirerDev, 2, k + 1) },
       { id: 'dev-double', type: 'guide', titre: 'Développer · 3. Deux parenthèses', n: 5,
         consigne: 'Quatre flèches : chaque terme de la première parenthèse multiplie chaque terme de la seconde. À la fin, les flèches disparaissent.',
-        fabrique: k => exoDouble(H.ent(1, 5) * (k < 2 ? 1 : H.choix([1, -1])), H.ent(1, 5) * (k < 1 ? 1 : H.choix([1, -1])), k < 2 ? 1 : k < 4 ? 2 : 3) },
+        fabrique: k => R(exoDouble, k => [H.ent(1, 5) * (k < 2 ? 1 : H.choix([1, -1])), H.ent(1, 5) * (k < 1 ? 1 : H.choix([1, -1]))], k < 2 ? 1 : k < 4 ? 2 : 3, k) },
       { id: 'eq-1', type: 'guide', titre: 'Résoudre · 1. Avec les flèches', n: 5,
         consigne: 'La balance : ce qu\'on fait à gauche, on le fait à droite. Les flèches vertes montrent l\'opération faite des deux côtés.',
-        fabrique: k => exoEq(...tirerEq(k), 1) },
+        fabrique: k => R(exoEq, tirerEq, 1, k) },
       { id: 'eq-2', type: 'guide', titre: 'Résoudre · 2. Avec des x des deux côtés', n: 6,
         consigne: 'On commence comme avant, puis il y aura des x des deux côtés : on les rassemble à gauche.',
-        fabrique: k => exoEq(...tirerEq(k + 1), 2) },
+        fabrique: k => R(exoEq, tirerEq, 2, k + 1) },
       { id: 'eq-3', type: 'guide', titre: 'Résoudre · 3. Tout seul', n: 6,
         consigne: 'Écris directement la solution. Si tu hésites, « Montre-moi la méthode » affiche toutes les étapes.',
         fabrique: k => exoEq(...tirerEq(k), 3) },
