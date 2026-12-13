@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône Compas : un compas dessiné au trait, qui trace un arc jaune. -->
+  <rect width="512" height="512" rx="96" fill="#14524a"/>
+  <path d="M86 380a200 120 0 0 0 340 0" fill="none" stroke="#ffd23f" stroke-width="36" stroke-linecap="round"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="98" r="28"/>
+    <path d="M256 70V44"/>
+    <path d="M240 124L150 376"/>
+    <path d="M150 376l-6 22" stroke-width="10"/>
+    <path d="M272 124l90 252"/>
+    <path d="M362 376l-12 40"/>
+  </g>
+</svg>
