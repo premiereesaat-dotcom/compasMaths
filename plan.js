@@ -3,9 +3,11 @@
    on travaille dans l'ordre qu'on veut. "niveau" indique d'où vient la notion. */
 window.PLAN = [
   { id: 'nombres', famille: 'Les bases du collège et de la seconde', niveau: 'Collège', titre: 'Nombres et calculs', dessin: 'nombres',
-    resume: 'Fractions, priorités, puissances, écriture scientifique, ordres de grandeur et conversions. Tout ça sans calculatrice.' },
+    resume: 'Les priorités de calcul pas à pas, puis puissances, écriture scientifique, ordres de grandeur et conversions. Sans calculatrice.' },
+  { id: 'fractions', famille: 'Les bases du collège et de la seconde', niveau: 'Collège', titre: 'Les fractions pas à pas', dessin: 'fractions',
+    resume: 'Multiplier, diviser, simplifier, additionner : chaque calcul guidé par des flèches et des couleurs, puis de plus en plus seul.' },
   { id: 'litteral', famille: 'Les bases du collège et de la seconde', niveau: 'Collège · seconde', titre: 'Calcul littéral et équations', dessin: 'litteral',
-    resume: 'Développer, factoriser, résoudre une équation ou une inéquation, isoler une lettre dans une formule.' },
+    resume: 'Développer et résoudre pas à pas, avec des flèches et des couleurs. Puis factoriser, les inéquations, isoler une lettre.' },
   { id: 'pourcentages', famille: 'Les bases du collège et de la seconde', niveau: 'Seconde · première', titre: 'Proportions et pourcentages', dessin: 'pourcentages',
     resume: 'Proportions, hausses et baisses, coefficient multiplicateur, évolutions successives et réciproques, indices base 100.' },
   { id: 'fonctions', famille: 'Les bases du collège et de la seconde', niveau: 'Seconde', titre: 'Fonctions et droites', dessin: 'fonctions',

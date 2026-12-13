@@ -3,6 +3,7 @@
    Classes : "f" forme remplie du fond, "p" forme pleine, "s" surligneur jaune, "r" trait orange. */
 window.DESSINS = {
   nombres: '<circle cx="32" cy="32" r="22"/><path d="M32 10v44M10 32h44"/><path class="p" d="M32 32V10a22 22 0 0 1 22 22z"/>',
+  fractions: '<path d="M14 32h36" stroke-width="4"/><circle class="p" cx="32" cy="14" r="5"/><circle class="p" cx="32" cy="50" r="5"/><path class="r" d="M44 10c10 4 12 14 6 22M50 32l2-6M50 32l-6-1"/>',
   litteral: '<path d="M32 8v46M18 56h28M10 16h44"/><path d="M10 16l-6 14h12zM54 16l-6 14h12z"/><path d="M4 30c0 5 12 5 12 0M48 30c0 5 12 5 12 0"/><path class="r" d="M6 38l8 8M14 38l-8 8"/><circle cx="54" cy="42" r="4"/>',
   pourcentages: '<circle cx="16" cy="18" r="7"/><circle cx="40" cy="46" r="7"/><path d="M44 10L12 54"/><path class="r" d="M48 30l8-10 6 6M56 20v18"/>',
   fonctions: '<path d="M8 56h50M12 60V6"/><path d="M54 52l4 4-4 4M8 10l4-4 4 4"/><path class="r" d="M14 48c10-34 20-34 26-14s10 18 16 4"/>',

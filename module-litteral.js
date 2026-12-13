@@ -10,8 +10,79 @@ window.MODULES = window.MODULES || {};
     <path class="t" d="M16 100c0 14 48 14 48 0M256 100c0 14 48 14 48 0"/><circle class="t" cx="160" cy="30" r="5"/>
     <text class="et c" x="40" y="92">3x + 2</text><text class="et c" x="280" y="92">11</text></svg>`;
 
+  /* ---------- Guidage : la distributivité avec des flèches ---------- */
+  const N = v => String(v).replace('-', '−');
+  const terme = (c, lettre) => lettre ? (c === 1 ? 'x' : c === -1 ? '−x' : N(c) + 'x') : N(c);
+  const marq = `<defs>${['r', 'b'].map(c => `<marker id="fd-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-${c}"/></marker>`).join('')}</defs>`;
+  const txt = (x, s, c = '') => `<text x="${x}" y="86" class="sc ${c}" font-size="28" text-anchor="middle">${s}</text>`;
+  const arcD = (x1, x2, c, h) => `<path class="sc-fl f${c}" d="M${x1} 60C${x1} ${60 - h} ${x2} ${60 - h} ${x2} 60" marker-end="url(#fd-${c})"/>`;
+  /* k(x + b) : deux flèches partent de k. */
+  const dessinSimple = (k, b, fleches) => `<svg viewBox="0 0 300 110" class="graphe schema-svg" role="img" aria-label="Distributivité : ${N(k)} multiplie chaque terme">${marq}
+    ${txt(40, N(k), 'tv')}${txt(78, '(')}${txt(115, 'x', 'tr')}${txt(165, b < 0 ? '−' : '+')}${txt(210, Math.abs(b), 'tb')}${txt(245, ')')}
+    ${fleches ? arcD(40, 112, 'r', 40) + arcD(44, 206, 'b', 62) : ''}</svg>`;
+  /* (x + a)(x + b) : quatre flèches. */
+  const dessinDouble = (a, b, fleches) => `<svg viewBox="0 0 380 120" class="graphe schema-svg" role="img" aria-label="Double distributivité">${marq}
+    ${txt(30, '(')}${txt(60, 'x', 'tr')}${txt(100, a < 0 ? '−' : '+')}${txt(135, Math.abs(a), 'tb')}${txt(165, ')')}${txt(200, '(')}${txt(235, 'x')}${txt(275, b < 0 ? '−' : '+')}${txt(315, Math.abs(b))}${txt(345, ')')}
+    ${fleches ? arcD(60, 232, 'r', 46) + arcD(60, 312, 'r', 70) + `<path class="sc-fl fb" d="M135 94C135 124 232 124 232 94" marker-end="url(#fd-b)"/><path class="sc-fl fb" d="M135 94C135 134 312 134 312 94" marker-end="url(#fd-b)"/>` : ''}</svg>`;
+  function exoDev(k, b, palier) {
+    const L = window.COMPAS.lignes, rep = `${k}x+${k * b}`.replace('+-', '-');
+    const res = `${terme(k, true)} ${k * b < 0 ? '−' : '+'} ${Math.abs(k * b)}`;
+    const produits = `[r:${N(k)} × x] ${b < 0 ? '+' : '+'} [b:${N(k)} × (${N(b)})]`.replace(`(${Math.abs(b)})`, `${Math.abs(b)}`);
+    const q = `Développe ${N(k)}(x ${b < 0 ? '−' : '+'} ${Math.abs(b)})`;
+    if (palier === 3) return { palier, q, cache: true, schema: () => dessinSimple(k, b, true) + L([{ fleche: 'chaque flèche est une multiplication' }, produits, `[v:${res}]`]),
+      etapes: [{ q: 'Forme développée :', rep, affiche: res, aide: `${N(k)} multiplie x, puis ${N(k)} multiplie ${N(b)}.` }] };
+    return { palier, q, schema: i => dessinSimple(k, b, palier === 1) + L([{ fleche: palier === 1 ? `[v:${N(k)}] multiplie chaque terme de la parenthèse` : '' }, produits].concat(i >= 2 ? [`[v:${res}]`] : [])),
+      etapes: [{ q: `Flèche rouge : [r:${N(k)} × x] = ?`, rep: `${k}x`, affiche: terme(k, true), aide: `${N(k)} fois x s'écrit ${terme(k, true)}.` },
+        { q: `Flèche bleue : [b:${N(k)} × ${b < 0 ? '(' + N(b) + ')' : b}] = ?`, rep: k * b, aide: k * b < 0 ? 'Signes différents : le résultat est négatif.' : (k < 0 ? 'Moins par moins donne plus.' : `${k} × ${b}.`) }],
+      bravo: `${q.replace('Développe ', '')} = ${res}` };
+  }
+  function exoDouble(a, b, palier) {
+    const L = window.COMPAS.lignes, s = a + b, p = a * b;
+    const res = `x² ${s === 0 ? '' : (s < 0 ? '− ' : '+ ') + terme(Math.abs(s), true) + ' '}${p < 0 ? '−' : '+'} ${Math.abs(p)}`;
+    const q = `Développe (x ${a < 0 ? '−' : '+'} ${Math.abs(a)})(x ${b < 0 ? '−' : '+'} ${Math.abs(b)})`;
+    const P = v => v < 0 ? `(${N(v)})` : `${v}`, sgn = v => v < 0 ? '−' : '+';
+    const etapes4 = `[r:x × x] + [r:x × ${P(b)}] + [b:${N(a)} × x] + [b:${N(a)} × ${P(b)}]`;
+    const quatre = `x² ${sgn(b)} ${terme(Math.abs(b), true)} ${sgn(a)} ${terme(Math.abs(a), true)} ${sgn(p)} ${Math.abs(p)}`;
+    if (palier === 3) return { palier, q, cache: true, schema: () => dessinDouble(a, b, true) + L([etapes4, `[v:${res}]`]),
+      etapes: [{ q: 'Forme développée et réduite :', rep: `(x+${a})(x+${b})`.replace(/\+-/g, '-'), affiche: res, aide: 'Quatre produits, puis on regroupe les termes en x.' }] };
+    return { palier, q, schema: i => dessinDouble(a, b, palier === 1) + L([etapes4].concat(i >= 4 ? [quatre] : [], i >= 5 ? [`[v:${res}]`] : [])),
+      etapes: [{ q: '[r:x × x] = ?', rep: 'x^2', affiche: 'x²', aide: 'x fois x, c\'est x au carré : x².' },
+        { q: `[r:x × ${P(b)}] = ?`, rep: `${b}x`, affiche: terme(b, true), aide: `On écrit le nombre devant : ${terme(b, true)}.` },
+        { q: `[b:${N(a)} × x] = ?`, rep: `${a}x`, affiche: terme(a, true) },
+        { q: `[b:${N(a)} × ${P(b)}] = ?`, rep: p, aide: p < 0 ? 'Signes différents : négatif.' : 'Même signe : positif.' },
+        { q: `On regroupe les x : ${terme(b, true)} ${a < 0 ? '−' : '+'} ${terme(Math.abs(a), true)} = ? (un nombre suivi de x)`, rep: `${s}x`, affiche: terme(s, true) || '0', aide: `${N(b)} ${a < 0 ? '−' : '+'} ${Math.abs(a)} = ${N(s)}.` }],
+      bravo: `${q.replace('Développe ', '')} = ${res}` };
+  }
+
+  /* ---------- Guidage : les équations, en faisant la même chose des deux côtés ---------- */
+  function exoEq(a, b, c, x, palier) {
+    /* a·x + b = c·x + d, avec la solution x ; c = 0 pour les plus simples */
+    const L = window.COMPAS.lignes, d = a * x + b - c * x, A = a - c, D = d - b;
+    const g = c === 0 ? `${terme(a, true)} ${b < 0 ? '−' : '+'} ${Math.abs(b)}` : `${terme(a, true)} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`;
+    const dr = c === 0 ? N(d) : `${terme(c, true)} ${d < 0 ? '−' : '+'} ${Math.abs(d)}`;
+    const q = `Résous ${g} = ${dr}`;
+    const lig = [`${g} = ${dr}`];
+    const ops = [];
+    if (c !== 0) { ops.push({ f: `${c < 0 ? '+ ' + terme(-c, true) : '− ' + terme(c, true)}`, l: `${terme(A, true)} ${b < 0 ? '−' : '+'} ${Math.abs(b)} = ${N(d)}`, q: `On ${c < 0 ? 'ajoute ' + terme(-c, true) : 'enlève ' + terme(c, true)} des deux côtés. Combien de x reste-t-il à gauche ? (${N(a)} ${c < 0 ? '+' : '−'} ${Math.abs(c)})`, rep: A, aide: `${N(a)} ${c < 0 ? '+' : '−'} ${Math.abs(c)} = ${N(A)}.` }); }
+    ops.push({ f: b < 0 ? `+ ${-b}` : `− ${b}`, l: `${terme(A, true)} = ${N(D)}`, q: `On ${b < 0 ? 'ajoute ' + -b : 'enlève ' + b} des deux côtés. À droite : ${N(d)} ${b < 0 ? '+ ' + -b : '− ' + b} = ?`, rep: D, aide: `Pour faire disparaître le ${b < 0 ? '−' : '+'} ${Math.abs(b)} de gauche, on fait l'inverse des deux côtés.` });
+    if (A !== 1) ops.push({ f: `÷ ${N(A)}`, l: `x = ${N(x)}`, q: `On divise les deux côtés par ${N(A)}. x = ?`, rep: x, aide: `${N(D)} ÷ ${N(A)}.` });
+    else ops[ops.length - 1].l = `x = ${N(x)}`;
+    if (palier === 3) return { palier, q, cache: true, schema: () => L(lig.concat(...ops.map(o => [{ fleche: o.f, droite: o.f }, o.l]))),
+      etapes: [{ q: 'x = ?', rep: x, aide: 'Fais la même chose des deux côtés, jusqu\'à avoir x tout seul.' }] };
+    return { palier, q, schema: i => L(lig.concat(...ops.map((o, j) => j < i ? [{ fleche: `[v:${o.f}]`, droite: `[v:${o.f}]` }, o.l] : j === i && palier === 1 ? [{ fleche: `[v:${o.f}] ?`, droite: `[v:${o.f}] ?` }] : []))),
+      etapes: ops.map(o => ({ q: o.q, rep: o.rep, aide: o.aide })),
+      bravo: `x = ${N(x)}. Vérifie : remplace x par ${N(x)} des deux côtés, tu dois trouver le même nombre.` };
+  }
+  const tirerDev = k => { const kk = k < 2 ? H.ent(2, 5) : H.nonNul(-5, 6); const b = k < 2 ? H.ent(1, 9) : H.nonNul(-9, 9); return [kk, b]; };
+  const tirerEq = k => {
+    const x = k < 2 ? H.ent(1, 6) : H.ent(-4, 8);
+    if (k < 2) return [H.ent(2, 5), H.ent(1, 9), 0, x];
+    if (k < 4) return [H.ent(2, 6), H.nonNul(-9, 9), 0, x];
+    const c = H.ent(1, 3); return [c + H.ent(1, 4), H.nonNul(-8, 8), c, x];
+  };
+
   window.MODULES['litteral'] = {
-    intro: 'Une lettre, c\'est juste un nombre qu\'on ne connaît pas encore. Ici on apprend à **développer**, **factoriser**, **résoudre** et **isoler** une lettre dans une formule : quatre gestes qui servent dans tous les chapitres de première.',
+    intro: 'Une lettre, c\'est juste un nombre qu\'on ne connaît pas encore. Ici on avance pas à pas, avec des flèches et des couleurs, pour **développer**, **factoriser**, **résoudre** et **isoler** une lettre dans une formule : quatre gestes qui servent dans tous les chapitres de première.',
     activites: [
       { id: 'memo', type: 'lecon', titre: 'Les quatre gestes',
         consigne: 'Lis chaque bloc et refais les exemples sur ton brouillon.',
@@ -29,6 +100,24 @@ window.MODULES = window.MODULES || {};
           { titre: 'Inéquations : attention au signe', texte: 'Comme une équation, sauf une règle : quand on multiplie ou divise par un nombre **négatif**, on retourne le sens de l\'inégalité.',
             exemple: '−2x < 6 ⟺ x > −3' }
         ] },
+      { id: 'dev-1', type: 'guide', titre: 'Développer · 1. Avec les flèches', n: 5,
+        consigne: 'Le nombre devant la parenthèse multiplie chaque terme : suis la flèche rouge, puis la flèche bleue.',
+        fabrique: k => exoDev(...tirerDev(k), 1) },
+      { id: 'dev-2', type: 'guide', titre: 'Développer · 2. Avec les couleurs', n: 6,
+        consigne: 'Plus d\'explication, mais les couleurs restent. Attention aux nombres négatifs.',
+        fabrique: k => exoDev(...tirerDev(k + 1), 2) },
+      { id: 'dev-double', type: 'guide', titre: 'Développer · 3. Deux parenthèses', n: 5,
+        consigne: 'Quatre flèches : chaque terme de la première parenthèse multiplie chaque terme de la seconde. À la fin, les flèches disparaissent.',
+        fabrique: k => exoDouble(H.ent(1, 5) * (k < 2 ? 1 : H.choix([1, -1])), H.ent(1, 5) * (k < 1 ? 1 : H.choix([1, -1])), k < 2 ? 1 : k < 4 ? 2 : 3) },
+      { id: 'eq-1', type: 'guide', titre: 'Résoudre · 1. Avec les flèches', n: 5,
+        consigne: 'La balance : ce qu\'on fait à gauche, on le fait à droite. Les flèches vertes montrent l\'opération faite des deux côtés.',
+        fabrique: k => exoEq(...tirerEq(k), 1) },
+      { id: 'eq-2', type: 'guide', titre: 'Résoudre · 2. Avec des x des deux côtés', n: 6,
+        consigne: 'On commence comme avant, puis il y aura des x des deux côtés : on les rassemble à gauche.',
+        fabrique: k => exoEq(...tirerEq(k + 1), 2) },
+      { id: 'eq-3', type: 'guide', titre: 'Résoudre · 3. Tout seul', n: 6,
+        consigne: 'Écris directement la solution. Si tu hésites, « Montre-moi la méthode » affiche toutes les étapes.',
+        fabrique: k => exoEq(...tirerEq(k), 3) },
       { id: 'egal', type: 'association', titre: 'Les expressions jumelles',
         consigne: 'Relie chaque expression à sa forme développée ou factorisée.',
         paires: [['2(x + 5)', '2x + 10'], ['x(x − 3)', 'x² − 3x'], ['(x + 1)²', 'x² + 2x + 1'], ['(x − 4)²', 'x² − 8x + 16'], ['(x − 6)(x + 6)', 'x² − 36'], ['−3(x − 2)', '−3x + 6'], ['(x + 2)(x + 3)', 'x² + 5x + 6']] },

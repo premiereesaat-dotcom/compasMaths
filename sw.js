@@ -1,12 +1,12 @@
 /* Fonctionnement hors ligne : les fichiers du site sont gardés sur le téléphone.
    À chaque ouverture avec du réseau, ils sont remis à jour en arrière-plan.
-   Les quinze modules prévus sont déjà dans la liste. Un module ajouté plus tard sous un autre nom
+   Les seize modules prévus sont déjà dans la liste. Un module ajouté plus tard sous un autre nom
    marche en ligne ; pour qu'il marche aussi hors ligne, ajoute son nom ici. */
-const CACHE = 'compas-v1';
+const CACHE = 'compas-v2';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'plan.js', 'svg.js', 'positionnement.js', 'manifest.json',
   'icone.svg', 'icone-192.png', 'icone-512.png', 'apple-touch-icon.png',
-  'module-nombres.js', 'module-litteral.js', 'module-pourcentages.js', 'module-fonctions.js', 'module-statistiques.js',
+  'module-nombres.js', 'module-fractions.js', 'module-litteral.js', 'module-pourcentages.js', 'module-fonctions.js', 'module-statistiques.js',
   'module-logique.js', 'module-suites.js', 'module-polynomes.js', 'module-derivation.js', 'module-deux-variables.js', 'module-probas.js',
   'module-polygones.js', 'module-espace.js', 'module-automatismes.js', 'module-terminale.js'
 ];

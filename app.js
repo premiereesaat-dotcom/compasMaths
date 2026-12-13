@@ -5,8 +5,12 @@
   window.MODULES = window.MODULES || {};
   const DATA = window.MODULES;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /* Petite mise en forme dans les textes : **gras**, ^exposant^ (par exemple 10^-3^) et P_A(B) pour les probabilités conditionnelles. */
-  const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\^(.+?)\^/g, '<sup>$1</sup>').replace(/P_([^\s(]+)\(/g, 'P<sub>$1</sub>(').replace(/\n/g, '<br>');
+  /* Petite mise en forme dans les textes : **gras**, ^exposant^ (par exemple 10^-3^), P_A(B) pour les probabilités conditionnelles,
+     [r:texte] en couleur (r rouge, b bleu, v vert, j surligné jaune) et {2|3} pour une fraction écrite en étage. */
+  const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\^(.+?)\^/g, '<sup>$1</sup>').replace(/P_([^\s(]+)\(/g, 'P<sub>$1</sub>(')
+    .replace(/\[([rbvj]):([^\[\]]+)\]/g, '<span class="c-$1">$2</span>')
+    .replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
+    .replace(/\n/g, '<br>');
   const melange = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const pct = x => Math.round(x * 100) + ' %';
   const dessin = (nom, cls) => `<svg viewBox="0 0 64 64" class="${cls || 'ic'}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${(window.DESSINS || {})[nom] || ''}</svg>`;
@@ -228,7 +232,7 @@
   }
 
   /* ---------- Page d'un module ---------- */
-  const nomType = a => a.final ? 'Bilan' : ({ lecon: 'Mémo', cartes: 'Cartes', association: 'Association', qcm: 'Quiz', calcul: 'Calcul', serie: 'Série au hasard', tri: 'Tri', fiche: 'Fiche', ordre: 'Dans l\'ordre', explore: 'À manipuler' })[a.type] || '';
+  const nomType = a => a.final ? 'Bilan' : ({ guide: 'Pas à pas', lecon: 'Mémo', cartes: 'Cartes', association: 'Association', qcm: 'Quiz', calcul: 'Calcul', serie: 'Série au hasard', tri: 'Tri', fiche: 'Fiche', ordre: 'Dans l\'ordre', explore: 'À manipuler' })[a.type] || '';
   function vueModule(id) {
     const p = PLAN[indexDe(id)], d = DATA[id];
     if (!d) { vue.innerHTML = `<nav class="fil"><a href="#">Accueil</a></nav><h1>${esc(p.titre)}</h1><p>Ce module arrive bientôt.</p>`; return; }
@@ -272,7 +276,7 @@
       fin.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
     const act = Object.assign({}, a, { _cle: id + '-' + a.id });
-    ({ lecon, cartes, association, qcm, calcul, serie, tri, fiche, ordre, explore })[a.type](act, zone, terminer);
+    ({ lecon, cartes, association, qcm, calcul, serie, tri, fiche, ordre, explore, guide })[a.type](act, zone, terminer);
   }
 
   /* ---------- Types d'activités ---------- */
@@ -423,6 +427,84 @@
     }, true);
   }
 
+  /* Calcul guidé pas à pas : un schéma avec flèches et couleurs, et des étapes à remplir une par une.
+     Chaque exercice : { q, schema (texte, ou fonction du nombre d'étapes réussies), cache (schéma montré seulement
+     sur demande), etapes: [{ q, rep, exact, aide, affiche }], bravo }.
+     Les exercices sont donnés (a.exercices) ou fabriqués au hasard (a.fabrique(k, n), de plus en plus difficiles). */
+  const PALIERS = { 1: 'Guidé : flèches et couleurs', 2: 'Avec les couleurs', 3: 'Tout seul, aide sur demande' };
+  function bonneEtape(val, st) {
+    if (st.exact) {
+      const v = nettoyer(val, st.unite).replace(/\s+/g, '').replace(/[−–]/g, '-');
+      if ((Array.isArray(st.exact) ? st.exact : [st.exact]).includes(v)) return true;
+      const juste = bonneReponse(val, { rep: Array.isArray(st.exact) ? st.exact[0] : st.exact });
+      return juste === null ? null : juste ? 'presque' : false;
+    }
+    return bonneReponse(val, st);
+  }
+  function guide(a, zone, terminer) {
+    const N = a.exercices ? a.exercices.length : (a.n || 6);
+    let k = 0, points = 0, total = 0;
+    const montrer = () => {
+      const e = a.exercices ? a.exercices[k] : a.fabrique(k, N);
+      const dessinSchema = i => typeof e.schema === 'function' ? e.schema(i) : (e.schema || '');
+      zone.innerHTML = `<div class="guide"><p class="petit">Calcul ${k + 1} sur ${N}${e.palier ? ` · <span class="palier p${e.palier}">${PALIERS[e.palier]}</span>` : ''}</p>
+        <h2>${fmt(e.q)}</h2>
+        ${e.schema ? (e.cache ? '<p><button class="btn discret" data-methode>Montre-moi la méthode</button></p><div class="schema" hidden></div>' : '<div class="schema"></div>') : ''}
+        <ol class="pas"></ol><div class="retour" aria-live="polite"></div></div>`;
+      const sch = zone.querySelector('.schema'), liste = zone.querySelector('.pas');
+      const majSchema = i => { if (sch) sch.innerHTML = dessinSchema(i); };
+      majSchema(0);
+      const bm = zone.querySelector('[data-methode]');
+      if (bm) bm.onclick = () => { sch.hidden = false; bm.remove(); };
+      let i = 0;
+      const etape = () => {
+        if (i >= e.etapes.length) {
+          majSchema(i);
+          const r = zone.querySelector('.retour');
+          r.innerHTML = `<p class="bien"><b>Bravo !</b> ${e.bravo ? fmt(e.bravo) : ''}</p><button class="btn principal" data-suite>${k + 1 < N ? 'Calcul suivant' : 'Voir le résultat'}</button>`;
+          const b = r.querySelector('[data-suite]'); b.focus();
+          b.onclick = () => { k++; if (k < N) montrer(); else { zone.innerHTML = `<p class="bilan-q">${pct(total ? points / total : 1)} de réussite</p>`; terminer(total ? points / total : null); } };
+          return;
+        }
+        const st = e.etapes[i];
+        let essais = 0;
+        total++;
+        const li = document.createElement('li');
+        li.className = 'en-cours';
+        li.innerHTML = `<span class="pas-q">${fmt(st.q)}</span>
+          <form class="saisie mini" autocomplete="off"><input aria-label="Ta réponse" placeholder="${esc(st.indice || '?')}" enterkeyhint="done"><button class="btn principal">OK</button><button type="button" class="btn discret" data-coup>Un coup de pouce</button></form>
+          <p class="pas-retour" aria-live="polite"></p>`;
+        liste.appendChild(li);
+        const champ = li.querySelector('input'), form = li.querySelector('form'), ret = li.querySelector('.pas-retour');
+        if (matchMedia('(pointer: fine)').matches) champ.focus({ preventScroll: true });
+        const valider = (gain, montre) => {
+          points += gain;
+          form.outerHTML = `<b class="pas-rep ${montre ? 'donnee' : ''}">${fmt(st.affiche || String(Array.isArray(st.exact) ? st.exact[0] : st.exact || montrerRep(st)))}</b>`;
+          ret.innerHTML = montre ? `<span class="petit">${st.aide ? fmt(st.aide) : ''}</span>` : '';
+          li.className = montre ? 'donne' : 'reussi';
+          i++; majSchema(i); etape();
+        };
+        const aider = () => { ret.innerHTML = `<span class="coup">${fmt(st.aide || 'Regarde le schéma : les couleurs montrent quoi calculer.')}</span>`; if (sch && sch.hidden) { sch.hidden = false; if (bm) bm.remove(); } };
+        form.onsubmit = ev => {
+          ev.preventDefault();
+          const v = bonneEtape(champ.value, st);
+          if (v === null) { ret.innerHTML = '<span class="coup">Écris seulement un nombre, par exemple 12 ou 3/4.</span>'; return; }
+          if (v === true) return valider(essais === 0 ? 1 : 0.5, false);
+          if (v === 'presque') { ret.innerHTML = `<span class="coup">C'est la bonne valeur, mais ${fmt(st.presque || 'on attend une autre écriture.')}</span>`; champ.select(); return; }
+          essais++;
+          if (essais < 2) { aider(); champ.select(); } else valider(0, true);
+        };
+        li.querySelector('[data-coup]').onclick = () => { essais = Math.max(essais, 1); aider(); champ.focus(); };
+      };
+      etape();
+    };
+    montrer();
+  }
+
+  /* Lignes de calcul avec flèches, pour les schémas : 'texte' ou { fleche: 'étiquette', droite: 'étiquette' }. */
+  const lignes = items => `<div class="lignes">${items.map(x => typeof x === 'string' ? `<div class="l-calc">${fmt(x)}</div>`
+    : `<div class="l-fleche ${x.droite ? 'deux' : ''}"><span>↓ ${fmt(x.fleche)}</span>${x.droite ? `<span>↓ ${fmt(x.droite)}</span>` : ''}</div>`).join('')}</div>`;
+
   function tri(a, zone, terminer) {
     zone.innerHTML = `<div class="tri"><div class="vrac">${melange(a.items.map((x, i) => ({ ...x, i }))).map(x => `<button class="tuile" data-i="${x.i}">${fmt(x.t)}</button>`).join('')}</div>
       <div class="boites">${a.categories.map((c, k) => `<button class="boite" data-c="${k}"><b>${fmt(c)}</b><span class="dedans"></span></button>`).join('')}</div>
@@ -520,7 +602,7 @@
   if (!PLAN.length) route();
 
   /* Pour vérifier les réponses depuis la console : COMPAS.verifier('3/4', { rep: 0.75 }). */
-  window.COMPAS = { verifier: bonneReponse, evaluer };
+  window.COMPAS = { verifier: bonneReponse, evaluer, fmt, lignes };
 
   /* ---------- Fonctionnement hors ligne (seulement sur le vrai site) ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

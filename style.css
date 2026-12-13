@@ -14,6 +14,7 @@
   --surl:#ffd23f;
   --surl-ink:#10231f;
   --vert:light-dark(#1f7a45,#5fd393);
+  --bleu:light-dark(#2456c9,#8fb0ff);
   --titre:"Space Grotesk","Atkinson Hyperlegible",system-ui,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
@@ -255,3 +256,53 @@ a.carte-m:hover{border-color:var(--encre)}
 .croise thead th{background:var(--doux)}
 .croise tbody th{text-align:left;background:var(--doux)}
 .fig .croise{width:100%}
+
+/* Couleurs du guidage : rouge = le haut, bleu = le bas, vert = ce qui change, jaune = ce qu'on calcule d'abord */
+.c-r{color:var(--rouge);font-weight:700}
+.c-b{color:var(--bleu);font-weight:700}
+.c-v{color:var(--vert);font-weight:700}
+.c-j{background:var(--surl);color:var(--surl-ink);padding:0 4px;border-radius:4px;font-weight:700}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 2px;font-size:.95em}
+.frac>span{padding:0 3px}
+.frac>span:first-child{border-bottom:2px solid currentColor}
+h2 .frac{font-size:.9em}
+
+/* Calcul guidé pas à pas */
+.palier{font-weight:700;padding:1px 10px;border-radius:999px;border:1.5px solid}
+.palier.p1{color:var(--rouge)}
+.palier.p2{color:var(--bleu)}
+.palier.p3{color:var(--vert)}
+.guide h2{font-size:clamp(22px,3vw,30px)}
+.schema{background:var(--carte);border:2px solid var(--trait);border-radius:14px;padding:8px 10px;margin:8px 0 14px;max-width:720px}
+.schema .graphe{max-width:640px;margin:auto}
+.schema-svg .sc{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:700;fill:var(--ink)}
+.schema-svg .tr{fill:var(--rouge)}
+.schema-svg .tb{fill:var(--bleu)}
+.schema-svg .tv{fill:var(--vert)}
+.schema-svg .tq{fill:var(--gris)}
+.schema-svg .op{fill:var(--ink)}
+.schema-svg .sc-barre{stroke:var(--ink);stroke-width:2.5}
+.sc-fl{fill:none;stroke-width:2.4;stroke-linecap:round}
+.sc-fl.fr{stroke:var(--rouge)}.sc-fl.fb{stroke:var(--bleu)}.sc-fl.fv{stroke:var(--vert)}
+.mk-r{fill:var(--rouge)}.mk-b{fill:var(--bleu)}.mk-v{fill:var(--vert)}
+.pas{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:720px;counter-reset:pas}
+.pas li{counter-increment:pas;padding:10px 14px 10px 48px;border:2px solid var(--trait);border-radius:12px;background:var(--carte);position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.pas li::before{content:counter(pas);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--encre);color:var(--encre);font-size:14px}
+.pas li.en-cours{border-color:var(--encre);box-shadow:0 0 0 2px color-mix(in srgb,var(--encre) 25%,transparent)}
+.pas li.reussi::before{content:"✓";background:var(--vert);border-color:var(--vert);color:#fff}
+.pas li.donne::before{content:"!";background:var(--surl);border-color:var(--surl);color:var(--surl-ink)}
+.pas-q{flex:1 1 260px}
+.saisie.mini{flex:1 1 280px;max-width:none}
+.saisie.mini label,.saisie.mini input{flex:1 1 90px;min-height:44px;font-size:18px}
+.saisie.mini .btn{min-height:44px;padding:6px 14px}
+.pas-rep{font-family:var(--titre);font-size:22px;color:var(--vert)}
+.pas-rep.donnee{color:var(--gris)}
+.pas-retour{flex-basis:100%;margin:0}
+.pas-retour:empty{display:none}
+.coup{display:block;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--surl) 35%,var(--carte))}
+
+/* Lignes de calcul avec flèches */
+.lignes{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(20px,3vw,26px);padding:6px 0}
+.l-calc{font-weight:700;text-align:center}
+.l-fleche{display:flex;gap:14px;justify-content:center;font-size:15px;color:var(--vert);font-weight:700}
+.l-fleche.deux{gap:clamp(60px,14vw,140px)}

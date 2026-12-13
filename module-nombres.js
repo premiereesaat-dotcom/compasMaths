@@ -9,37 +9,70 @@ window.MODULES = window.MODULES || {};
     return `<svg viewBox="0 0 320 60" class="graphe" role="img" aria-label="Barre partagée en ${d} parts, ${n} coloriées">${s}</svg>`;
   };
   const pgcd = (a, b) => b ? pgcd(b, a % b) : Math.abs(a);
+  const n = v => String(v).replace('-', '−');
+
+  /* Un calcul de priorités = une expression de départ et la liste des calculs à faire, dans l'ordre :
+     [morceau à calculer, résultat, pourquoi]. Chaque ligne remplace le morceau par son résultat. */
+  function exoPrio(p, palier) {
+    const lignesTxt = [p.expr];
+    p.ops.forEach(([m, r]) => lignesTxt.push(lignesTxt[lignesTxt.length - 1].replace(m, n(r))));
+    const surligne = j => lignesTxt[j].replace(p.ops[j][0], `[j:${p.ops[j][0]}]`);
+    const schema = i => {
+      const items = [];
+      for (let j = 0; j <= Math.min(i, p.ops.length - 1); j++) {
+        items.push(j === i ? surligne(j) : lignesTxt[j]);
+        if (j < i) items.push({ fleche: palier === 1 || palier === 3 ? `${p.ops[j][2]} : ${p.ops[j][0]} = ${n(p.ops[j][1])}` : `${p.ops[j][0]} = ${n(p.ops[j][1])}` });
+      }
+      if (i >= p.ops.length) items.push(`[v:${n(p.ops[p.ops.length - 1][1])}]`);
+      else if (palier === 1) items.push({ fleche: p.ops[i][2] });
+      return window.COMPAS.lignes(items);
+    };
+    const fin = p.ops[p.ops.length - 1][1];
+    if (palier === 3) return { palier, q: `Calcule ${p.expr}`, cache: true, schema: () => schema(p.ops.length),
+      etapes: [{ q: 'Résultat :', rep: fin, aide: `Dans l'ordre : ${p.ops.map(o => `${o[0]} = ${n(o[1])}`).join(', puis ')}.` }] };
+    return { palier, q: `Calcule ${p.expr}`, schema, bravo: `${p.expr} = ${n(fin)}`,
+      etapes: p.ops.map(([m, r, pq], j) => ({ q: `${j === 0 ? '' : 'Ensuite : '}[j:${m}] = ?`, rep: r, aide: `${pq} : ${m}.` })) };
+  }
+  /* Des calculs de plus en plus longs. */
+  function tirerPrio(k) {
+    const e = (a, b) => H.ent(a, b);
+    const modeles = [
+      () => { const a = e(2, 9), b = e(2, 5), c = e(2, 5); return { expr: `${a} + ${b} × ${c}`, ops: [[`${b} × ${c}`, b * c, 'd\'abord la multiplication'], [`${a} + ${b * c}`, a + b * c, 'puis l\'addition']] }; },
+      () => { const a = e(2, 5), b = e(2, 5), c = e(1, 9); return { expr: `${a} × ${b} − ${c}`, ops: [[`${a} × ${b}`, a * b, 'd\'abord la multiplication'], [`${a * b} − ${c}`, a * b - c, 'puis la soustraction']] }; },
+      () => { const a = e(1, 6), b = e(2, 6), c = e(2, 5); return { expr: `(${a} + ${b}) × ${c}`, ops: [[`(${a} + ${b})`, a + b, 'd\'abord la parenthèse'], [`${a + b} × ${c}`, (a + b) * c, 'puis la multiplication']] }; },
+      () => { const c = e(2, 5), q = e(2, 6), a = e(10, 30); return { expr: `${a} − ${c * q} ÷ ${c}`, ops: [[`${c * q} ÷ ${c}`, q, 'd\'abord la division'], [`${a} − ${q}`, a - q, 'puis la soustraction']] }; },
+      () => { const a = e(2, 5), b = e(2, 5), c = e(2, 5), d = e(2, 5); return { expr: `${a} × ${b} + ${c} × ${d}`, ops: [[`${a} × ${b}`, a * b, 'd\'abord la première multiplication'], [`${c} × ${d}`, c * d, 'puis la deuxième multiplication'], [`${a * b} + ${c * d}`, a * b + c * d, 'enfin l\'addition']] }; },
+      () => { const a = e(2, 9), b = e(2, 4), c = e(5, 9), d = e(1, 4); return { expr: `${a} + ${b} × (${c} − ${d})`, ops: [[`(${c} − ${d})`, c - d, 'd\'abord la parenthèse'], [`${b} × ${c - d}`, b * (c - d), 'puis la multiplication'], [`${a} + ${b * (c - d)}`, a + b * (c - d), 'enfin l\'addition']] }; },
+      () => { const a = e(2, 4), b = e(2, 5), c = e(1, 9); return { expr: `${b} × ${a}² + ${c}`, ops: [[`${a}²`, a * a, 'd\'abord la puissance'], [`${b} × ${a * a}`, a * a * b, 'puis la multiplication'], [`${a * a * b} + ${c}`, a * a * b + c, 'enfin l\'addition']] }; },
+      () => { const a = e(2, 9), b = e(2, 5), c = e(2, 4); return { expr: `${a} − ${b} × ${c}`, ops: [[`${b} × ${c}`, b * c, 'd\'abord la multiplication'], [`${a} − ${b * c}`, a - b * c, 'puis la soustraction (le résultat peut être négatif)']] }; }
+    ];
+    return modeles[Math.min(k, modeles.length - 1)]();
+  }
 
   window.MODULES['nombres'] = {
-    intro: 'Les calculs de base reviennent dans **chaque** question de l\'épreuve anticipée, et la calculatrice y est interdite. On remet tout d\'aplomb : fractions, priorités, puissances, grands et petits nombres. Le bilan valide le module à partir de 70 %.',
+    intro: 'Les calculs de base reviennent dans **chaque** question de l\'épreuve anticipée, et la calculatrice y est interdite. On remet tout d\'aplomb, en partant de calculs très simples : les priorités pas à pas, puis les puissances, les grands et les petits nombres. Les fractions ont leur propre module guidé. Le bilan valide le module à partir de 70 %.',
     activites: [
-      { id: 'priorites', type: 'lecon', titre: 'Priorités et fractions',
-        consigne: 'Lis tranquillement, avec un crayon et un brouillon à côté : refais les exemples toi-même.',
+      { id: 'priorites', type: 'lecon', titre: 'Dans quel ordre calculer ?',
+        consigne: 'Lis tranquillement, avec un crayon et un brouillon à côté : refais les exemples toi-même. Les fractions ont leur propre module, « Les fractions pas à pas ».',
         blocs: [
-          { titre: 'L\'ordre des opérations', etapes: ['D\'abord ce qu\'il y a entre parenthèses.', 'Puis les puissances.', 'Puis les multiplications et les divisions, de gauche à droite.', 'Enfin les additions et les soustractions, de gauche à droite.'],
-            exemple: '5 + 3 × 4 = 5 + 12 = 17   (et pas 8 × 4 = 32)\n(5 + 3) × 4 = 8 × 4 = 32\n2 × 3² = 2 × 9 = 18', piege: '−3² = −9 : le carré ne porte que sur 3. Mais (−3)² = 9.' },
-          { titre: 'Une fraction, c\'est un partage', texte: '3/4, c\'est 3 parts d\'une unité coupée en 4 parts égales. C\'est aussi 3 ÷ 4 = 0,75, soit 75 %.', fig: barre(3, 4) },
-          { titre: 'Simplifier', texte: 'On divise le haut et le bas par le même nombre. La valeur ne change pas.', exemple: '12/18 = (6 × 2)/(6 × 3) = 2/3' },
-          { titre: 'Additionner : même dénominateur d\'abord', texte: 'On met les fractions au même dénominateur, puis on additionne les numérateurs. On ne touche pas au dénominateur commun.',
-            exemple: '1/2 + 1/3 = 3/6 + 2/6 = 5/6', piege: '1/2 + 1/3 n\'est pas 2/5 !' },
-          { titre: 'Multiplier et diviser', liste: ['Multiplier : le haut par le haut, le bas par le bas. 2/3 × 5/7 = 10/21.', 'Prendre une fraction d\'un nombre : 3/4 de 20 = 20 ÷ 4 × 3 = 15.', 'Diviser par une fraction, c\'est multiplier par son inverse : 2/3 ÷ 4/5 = 2/3 × 5/4 = 10/12 = 5/6.'] }
+          { titre: 'L\'ordre des opérations', etapes: ['D\'abord ce qu\'il y a entre parenthèses.', 'Puis les puissances.', 'Puis les multiplications et les divisions, de gauche à droite.', 'Enfin les additions et les soustractions, de gauche à droite.'] },
+          { titre: 'La méthode du surligneur', texte: 'À chaque ligne, on [j:surligne] le seul calcul qu\'on a le droit de faire, on le fait, et on recopie tout le reste sans rien changer.',
+            fig: () => window.COMPAS.lignes(['5 + [j:3 × 4]', { fleche: 'd\'abord la multiplication : 3 × 4 = 12' }, '[j:5 + 12]', { fleche: 'puis l\'addition' }, '[v:17]']) },
+          { titre: 'Avec des parenthèses', fig: () => window.COMPAS.lignes(['[j:(5 + 3)] × 4', { fleche: 'd\'abord la parenthèse' }, '[j:8 × 4]', { fleche: 'puis la multiplication' }, '[v:32]']) },
+          { titre: 'Les signes', liste: ['Plus par plus, moins par moins : le résultat est positif. (−3) × (−4) = 12.', 'Signes différents : le résultat est négatif. (−3) × 4 = −12.'], piege: '−3² = −9 : le carré ne porte que sur 3. Mais (−3)² = 9.' }
         ] },
+      { id: 'prio-1', type: 'guide', titre: 'Priorités · 1. Avec les flèches', n: 5,
+        consigne: 'Le calcul surligné en jaune est celui à faire maintenant. La flèche dit pourquoi. Remplis une case à la fois.',
+        fabrique: k => exoPrio(tirerPrio(k), 1) },
+      { id: 'prio-2', type: 'guide', titre: 'Priorités · 2. Avec le surligneur', n: 6,
+        consigne: 'Le surligneur est toujours là, mais plus d\'explication sur les flèches. Les calculs s\'allongent un peu.',
+        fabrique: k => exoPrio(tirerPrio(k + 1), 2) },
+      { id: 'prio-3', type: 'guide', titre: 'Priorités · 3. Tout seul', n: 6,
+        consigne: 'Écris directement le résultat. Si tu hésites, « Montre-moi la méthode » affiche les étapes surlignées.',
+        fabrique: k => exoPrio(tirerPrio(k + 1), 3) },
       { id: 'fractions-jeu', type: 'association', titre: 'Fractions jumelles',
         consigne: 'Relie chaque fraction à son écriture décimale ou en pourcentage.',
         paires: [['1/2', '0,5'], ['1/4', '25 %'], ['3/4', '0,75'], ['1/5', '20 %'], ['1/10', '0,1'], ['3/2', '1,5'], ['2/5', '40 %'], ['1/3', 'environ 0,33']] },
-      { id: 'calculs-fractions', type: 'calcul', titre: 'À toi de calculer',
-        consigne: 'Tape ta réponse : un entier, un décimal ou une fraction simplifiée (par exemple 5/6). Tu as deux essais.',
-        questions: [
-          { q: '7 + 2 × 5 = ?', rep: 17, pourquoi: 'La multiplication d\'abord : 2 × 5 = 10, puis 7 + 10.' },
-          { q: '(7 + 2) × 5 = ?', rep: 45, pourquoi: 'Les parenthèses d\'abord : 9 × 5.' },
-          { q: '20 − 4 × 3 + 1 = ?', rep: 9, pourquoi: '4 × 3 = 12, puis de gauche à droite : 20 − 12 + 1 = 9.' },
-          { q: '1/4 + 1/2 = ?', rep: '3/4', pourquoi: '1/2 = 2/4, donc 1/4 + 2/4 = 3/4.' },
-          { q: '2/3 × 3/5 = ?', rep: '2/5', pourquoi: '6/15, qui se simplifie par 3 : 2/5.' },
-          { q: 'Combien font les 2/5 de 30 ?', rep: 12, pourquoi: '30 ÷ 5 = 6, puis 6 × 2 = 12.' },
-          { q: '1 − 3/8 = ?', rep: '5/8', pourquoi: '1 = 8/8, et 8/8 − 3/8 = 5/8.' },
-          { q: '(1/2) ÷ (1/4) = ?', rep: 2, pourquoi: 'Diviser par 1/4, c\'est multiplier par 4. Il y a 2 quarts dans une moitié.' },
-          { q: '(−3)² = ?', rep: 9, pourquoi: '(−3) × (−3) = 9 : moins par moins donne plus.' }
-        ] },
       { id: 'puissances', type: 'cartes', titre: 'Les puissances en cartes',
         consigne: 'Retourne chaque carte. Ce sont les règles qui reviennent sans arrêt.',
         items: [
@@ -68,7 +101,6 @@ window.MODULES = window.MODULES || {};
         generateurs: [
           () => { const a = H.ent(2, 9), b = H.ent(2, 9), c = H.ent(2, 9); return { q: `${a} + ${b} × ${c} = ?`, rep: a + b * c, pourquoi: `${b} × ${c} = ${b * c} d'abord.` }; },
           () => { const d = H.choix([3, 4, 5, 6, 8, 10]), n = H.ent(1, d - 1), k = H.ent(2, 6); return { q: n === 1 ? `Combien vaut 1/${d} de ${d * k} ?` : `Combien font les ${n}/${d} de ${d * k} ?`, rep: n * k, pourquoi: n === 1 ? `${d * k} ÷ ${d} = ${k}.` : `${d * k} ÷ ${d} = ${k}, puis ${k} × ${n} = ${n * k}.` }; },
-          () => { const d = H.choix([2, 3, 4, 5, 6]), a = H.ent(1, d - 1), b = H.ent(1, 2 * d); const n = a * 2 + b, D = 2 * d, g = pgcd(n, D); return { q: `${a}/${d} + ${b}/${2 * d} = ? (fraction simplifiée)`, rep: `${n}/${D}`, affiche: D / g === 1 ? `${n / g}` : `${n / g}/${D / g}`, pourquoi: `${a}/${d} = ${2 * a}/${2 * d}, donc la somme vaut ${n}/${D}.` }; },
           () => { const a = H.ent(1, 4), b = H.ent(1, 4); return { q: `10^${a}^ × 10^${b}^ = 10 puissance… ? (tape l'exposant)`, rep: a + b, pourquoi: 'On additionne les exposants.' }; },
           () => { const a = H.ent(2, 6), b = H.ent(1, a - 1); return { q: `10^${a}^ ÷ 10^${b}^ = 10 puissance… ? (tape l'exposant)`, rep: a - b, pourquoi: 'On soustrait les exposants.' }; },
           () => { const a = H.ent(2, 9); return { q: `(−${a})² = ?`, rep: a * a, pourquoi: 'Moins par moins donne plus.' }; },

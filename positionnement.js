@@ -2,7 +2,9 @@
    Ce n'est pas une note : le test montre par où commencer. Chaque question renvoie au module qui aide le plus. */
 window.POSITIONNEMENT = [
   { module: 'nombres', q: '3 + 4 × 5 = ?', choix: ['35', '23', '60'], ok: 1 },
-  { module: 'nombres', q: '1/2 + 1/4 = ?', choix: ['2/6', '3/4', '1/6'], ok: 1 },
+  { module: 'fractions', q: '1/2 + 1/4 = ?', choix: ['2/6', '3/4', '1/6'], ok: 1 },
+  { module: 'fractions', q: '2/3 × 4/5 = ?', choix: ['8/15', '6/8', '8/5'], ok: 0 },
+  { module: 'fractions', q: '1/2 ÷ 1/4 = ?', choix: ['1/8', '2', '4'], ok: 1 },
   { module: 'nombres', q: '0,0052 en écriture scientifique', choix: ['5,2 × 10⁻³', '52 × 10⁻⁴', '5,2 × 10³'], ok: 0 },
   { module: 'litteral', q: 'Développe 3(x − 4)', choix: ['3x − 4', '3x − 12', '3x + 12'], ok: 1 },
   { module: 'litteral', q: 'Solution de 2x + 5 = 11', choix: ['x = 8', 'x = 3', 'x = 16'], ok: 1 },
