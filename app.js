@@ -75,7 +75,7 @@
   function nettoyer(t, unite) {
     let s = String(t).trim();
     if (unite) s = s.split(unite).join('');
-    s = s.replace(/%$/, '').replace(/^\s*[a-z]\s*=\s*/i, '').replace(/^\s*[a-z]\([^)]*\)\s*=\s*/i, '').replace(/€/g, '').trim();
+    s = s.replace(/%$/, '').replace(/^\s*[a-z]\s*=\s*/i, '').replace(/^\s*[a-z]['′’]?\([^)]*\)\s*=\s*/i, '').replace(/€/g, '').trim();
     return s;
   }
   function bonneReponse(saisie, q) {
@@ -496,16 +496,21 @@
         b.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         b.onclick = () => { k++; if (k < N) montrer(); else { zone.innerHTML = `<p class="bilan-q">${pct(total ? points / total : 1)} de réussite</p>`; terminer(total ? points / total : null); } };
       };
-      /* Une reprise : un titre, l'énoncé, une seule case. L'aide est du texte : plus de schéma. */
+      /* Une reprise : un titre, l'énoncé, les cases du palier 3 (souvent une seule). L'aide est du texte : plus de schéma. */
       const reprise = (titre, ex, fini) => {
         const bloc = document.createElement('section');
         bloc.className = 'reprise';
         bloc.innerHTML = `<h3>${fmt(titre)}</h3><p class="reprise-q">${fmt(ex.q)}</p><ol class="pas"></ol>`;
         reprises.appendChild(bloc);
         bloc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        const st = ex.etapes[0];
-        total++;
-        caseReponse(bloc.querySelector('.pas'), st, () => {}, (gain, donnee) => { points += gain; fini(donnee); });
+        const ol = bloc.querySelector('.pas');
+        let j = 0, rate = false;
+        const une = () => {
+          if (j >= ex.etapes.length) return fini(rate);
+          total++;
+          caseReponse(ol, ex.etapes[j], () => {}, (gain, donnee) => { points += gain; rate = rate || donnee; j++; une(); });
+        };
+        une();
       };
       let i = 0;
       const etape = () => {
@@ -652,7 +657,27 @@
     }
     return e;
   }
-  window.COMPAS = { verifier: bonneReponse, evaluer, fmt, lignes, reprendre };
+  /* Un calcul guidé décrit simplement, mis en forme selon le palier.
+     d = { q, depart (première ligne du schéma), pas: [{ q, rep | exact, aide, fleche (ce qu'on fait), ligne (ce qu'on obtient) }],
+           fin: { q, rep | exact, affiche, aide } (la case unique du palier 3), bravo }.
+     Palier 1 : la flèche de l'étape à faire est expliquée. Palier 2 : la flèche est vide, on ne voit que les lignes faites.
+     Palier 3 : une seule case, le schéma complet est derrière « Montre-moi la méthode ». */
+  function pasAPas(d, palier) {
+    const schema = i => {
+      const items = d.depart ? [d.depart] : [];
+      d.pas.forEach((p, j) => {
+        if (j < i) { items.push({ fleche: p.fleche || '' }); if (p.ligne) items.push(p.ligne); }
+        else if (j === i && palier === 1 && p.fleche) items.push({ fleche: p.fleche + ' ?' });
+      });
+      return lignes(items);
+    };
+    if (palier === 3) return { palier, q: d.q, cache: true, schema: () => schema(d.pas.length),
+      etapes: [].concat(d.fin).map(f => Object.assign({ aide: d.pas.map(p => p.fleche).filter(Boolean).join(', puis ') + '.' }, f)) };
+    return { palier, q: d.q, schema, bravo: d.bravo, etapes: d.pas.map(p => ({ q: p.q, rep: p.rep, exact: p.exact, presque: p.presque, affiche: p.affiche, aide: p.aide || p.fleche })) };
+  }
+  /* Palier selon le numéro du calcul : 2 guidés, 2 avec les couleurs, 2 tout seul. */
+  const palierDe = (k, n) => k < n / 3 ? 1 : k < 2 * n / 3 ? 2 : 3;
+  window.COMPAS = { verifier: bonneReponse, evaluer, fmt, lignes, reprendre, pasAPas, palierDe };
 
   /* ---------- Fonctionnement hors ligne (seulement sur le vrai site) ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -6,6 +6,36 @@ window.MODULES = window.MODULES || {};
   const para = (a, x1, x2, extra) => G(Object.assign({ titre: 'Parabole' }, cadre), r => r.courbe(x => a * (x - x1) * (x - x2)) + r.pt(x1, 0, '', 'e') + r.pt(x2, 0, '', 'e') + r.pt((x1 + x2) / 2, a * ((x2 - x1) / 2) * (-(x2 - x1) / 2), 'S') + (extra ? extra(r) : ''));
   const petit = f => G({ xmin: -3, xmax: 3, ymin: -4, ymax: 4, w: 180, h: 160, etiquettes: false }, r => r.courbe(f));
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  const facteur = r => r === 0 ? 'x' : `(x ${r > 0 ? '−' : '+'} ${nbz(Math.abs(r))})`;
+  const coefTxt = a => a === 1 ? '' : a === -1 ? '−' : nbz(a);
+  function exoRacines(a, x1, x2, palier) {
+    const f = x => a * (x - x1) * (x - x2), s = (x1 + x2) / 2, ys = f(s);
+    const ftxt = `${coefTxt(a)}${facteur(x1)}${facteur(x2)}`;
+    const resoudre = r => ({ q: `${facteur(r).replace(/[()]/g, '')} = 0 donne x = ?`, rep: r, fleche: 'un produit est nul quand un de ses facteurs est nul', aide: `x ${r > 0 ? '−' : '+'} ${nbz(Math.abs(r))} = 0 : on ${r > 0 ? 'ajoute' : 'enlève'} ${nbz(Math.abs(r))} des deux côtés.` });
+    return PAS({ q: `f(x) = ${ftxt}. Racines, axe de symétrie et sommet de la parabole ?`, depart: `f(x) = ${coefTxt(a)}[r:${facteur(x1)}][b:${facteur(x2)}]`,
+      pas: [Object.assign(resoudre(x1), { q: `[r:${facteur(x1).replace(/[()]/g, '')} = 0] donne x = ?`, ligne: `1ʳᵉ racine : x = [r:${nbz(x1)}]` }),
+        Object.assign(resoudre(x2), { q: `[b:${facteur(x2).replace(/[()]/g, '')} = 0] donne x = ?`, fleche: 'pareil avec l\'autre facteur', ligne: `2ᵉ racine : x = [b:${nbz(x2)}]` }),
+        { q: `Axe de symétrie, au milieu des racines : {[r:${nbz(x1)}] + [b:${par(x2)}]|2} = ?`, rep: s, fleche: 'l\'axe de symétrie passe au milieu des deux racines', ligne: `axe : x = [v:${nbz(s)}]` },
+        { q: `Sommet : f([v:${nbz(s)}]) = ${coefTxt(a)}(${nbz(s)} − ${par(x1)})(${nbz(s)} − ${par(x2)}) = ?`, rep: ys, fleche: 'on calcule f au milieu : c\'est la hauteur du sommet', ligne: `sommet S([v:${nbz(s)}] ; [j:${nbz(ys)}])`, aide: `${nbz(s)} − ${par(x1)} = ${nbz(s - x1)} et ${nbz(s)} − ${par(x2)} = ${nbz(s - x2)}, puis on multiplie${a !== 1 ? ` (sans oublier le ${nbz(a)} devant)` : ''}.` }],
+      fin: [{ q: 'La plus petite racine :', rep: Math.min(x1, x2), aide: 'Chaque facteur nul donne une racine.' },
+        { q: 'La plus grande racine :', rep: Math.max(x1, x2) },
+        { q: 'L\'abscisse du sommet :', rep: s, aide: 'Au milieu des deux racines : (x₁ + x₂) ÷ 2.' },
+        { q: 'L\'ordonnée du sommet :', rep: ys, aide: `On calcule f(${nbz(s)}).` }],
+      bravo: `Racines ${nbz(Math.min(x1, x2))} et ${nbz(Math.max(x1, x2))}, sommet S(${nbz(s)} ; ${nbz(ys)}). La parabole est tournée vers le ${a > 0 ? 'haut' : 'bas'} car a ${a > 0 ? '>' : '<'} 0.` }, palier);
+  }
+  function tirerRacines(k) {
+    let x1, x2;
+    do {
+      x1 = k < 2 ? HZ.ent(1, 6) : HZ.ent(-6, 6); x2 = k < 2 ? HZ.ent(1, 8) : HZ.ent(-6, 8);
+    } while (x1 === x2 || (x1 + x2) % 2 !== 0);
+    return [k < 2 ? 1 : k < 4 ? HZ.choix([1, -1]) : HZ.choix([2, -1, -2, 3]), x1, x2];
+  }
+
   window.MODULES['polynomes'] = {
     intro: 'La parabole, c\'est la courbe du jet d\'eau, de l\'arche, du faisceau d\'un phare. En première, on apprend à lire sa forme directement dans l\'écriture **a(x − x₁)(x − x₂)** : où elle coupe l\'axe, où est son sommet, si elle est « en U » ou « en ∩ ». Puis un petit tour du côté du degré 3.',
     activites: [
@@ -56,6 +86,9 @@ window.MODULES = window.MODULES || {};
           { q: 'Résous x³ = −8.', rep: -2, pourquoi: '(−2)³ = −8. Contrairement à x², il y a une solution même si c < 0.' },
           { q: 'Résous x² = 81. Donne la solution négative.', rep: -9 }
         ] },
+      { id: 'g-racines', type: 'guide', titre: 'Pas à pas · Racines et sommet d\'une parabole', n: 6,
+        consigne: 'Chaque facteur a sa couleur : on trouve sa racine, puis le milieu, puis le sommet.',
+        fabrique: GUIDE6(exoRacines, tirerRacines) },
       { id: 'signes', type: 'qcm', titre: 'Signe d\'un produit',
         consigne: 'Pense au signe de a et à la position des racines. Un tableau de signes sur le brouillon aide beaucoup.',
         questions: [

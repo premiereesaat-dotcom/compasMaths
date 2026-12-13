@@ -9,6 +9,56 @@ window.MODULES = window.MODULES || {};
   const g = x => x * x * x - 3 * x;
   const courbeG = G({ xmin: -2.5, xmax: 2.5, ymin: -4, ymax: 4, w: 300, h: 260, titre: 'Courbe de x³ − 3x' }, r => r.courbe(g) + r.droite(0, 2, 'b fin') + r.droite(0, -2, 'b fin') + r.pt(-1, 2, 'max', '', -14, -10) + r.pt(1, -2, 'min', '', -10, 20));
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  const EXP = ['', '', '²', '³'];
+  /* Un terme a·x^p écrit joliment, avec son signe devant si ce n'est pas le premier. */
+  const terme = (a, p, premier) => {
+    const corps = p === 0 ? nbz(Math.abs(a)) : `${Math.abs(a) === 1 ? '' : nbz(Math.abs(a))}x${EXP[p]}`;
+    return premier ? (a < 0 ? '−' : '') + corps : (a < 0 ? ' − ' : ' + ') + corps;
+  };
+  const poly = c => { const t = c.map((a, i) => [a, c.length - 1 - i]).filter(([a]) => a); return t.length ? t.map(([a, p], i) => terme(a, p, i === 0)).join('') : '0'; };
+  const polyCode = c => c.map((a, i) => `(${a})*x^${c.length - 1 - i}`).join('+');
+  const deriv = c => c.slice(0, -1).map((a, i) => a * (c.length - 1 - i));
+  const REGLE = { 3: '(x³)′ = 3x², le nombre devant reste', 2: '(x²)′ = 2x, le nombre devant reste', 1: '(ax)′ = a : le x disparaît', 0: 'un nombre seul a pour dérivée 0' };
+  function exoDeriver(c, palier) {
+    const d = deriv(c), n = c.length - 1;
+    const termes = c.map((a, i) => [a, n - i]).filter(([a]) => a);
+    return PAS({ q: `Dérive f(x) = ${poly(c)}`, depart: `f(x) = ${termes.map(([a, p], i) => (i ? (a < 0 ? ' − ' : ' + ') : (a < 0 ? '−' : '')) + `[${'rbvj'[i]}:${terme(Math.abs(a), p, true)}]`).join('')}`,
+      pas: termes.map(([a, p], i) => ({ q: `La dérivée de [${'rbvj'[i]}:${terme(a, p, true)}] est ?`, rep: p ? `(${a * p})*x^${p - 1}` : '0', affiche: p ? terme(a * p, p - 1, true) : '0',
+        fleche: REGLE[p], ligne: `[${'rbvj'[i]}:${terme(a, p, true)}] devient ${p ? terme(a * p, p - 1, true) : '0'}`,
+        aide: p === 3 ? `${nbz(a)} × 3x² = ${terme(3 * a, 2, true)}.` : p === 2 ? `${nbz(a)} × 2x = ${terme(2 * a, 1, true)}.` : p === 1 ? `La dérivée de ${terme(a, 1, true)} est ${nbz(a)}.` : 'Un nombre seul ne bouge pas : sa dérivée vaut 0.' }))
+        .concat([{ q: 'On assemble : f′(x) = ?', rep: polyCode(d), affiche: poly(d), fleche: 'on additionne les dérivées des morceaux', ligne: `f′(x) = [v:${poly(d)}]` }]),
+      fin: { q: 'f′(x) = ?', rep: polyCode(d), affiche: poly(d), aide: `Morceau par morceau : ${termes.map(([a, p]) => `${terme(a, p, true)} → ${p ? terme(a * p, p - 1, true) : '0'}`).join(' ; ')}.` },
+      bravo: `f′(x) = ${poly(d)}` }, palier);
+  }
+  function tirerDeriver(k) {
+    const nz = (a, b) => HZ.nonNul(a, b);
+    if (k < 2) return [[HZ.ent(1, 5), HZ.ent(1, 9), HZ.ent(1, 9)]];
+    if (k < 4) return [[nz(-5, 5), nz(-9, 9), nz(-9, 9)]];
+    return [[HZ.ent(1, 3), nz(-5, 5), nz(-9, 9), nz(-9, 9)]];
+  }
+  function exoTangente(c, a, palier) {
+    const f = x => c.reduce((s, v) => s * x + v, 0), d = deriv(c), fp = x => d.reduce((s, v) => s * x + v, 0);
+    const fa = f(a), da = fp(a), p = fa - da * a, rep = `(${da})*x+(${p})`;
+    return PAS({ q: `f(x) = ${poly(c)}. Équation de la tangente au point d'abscisse ${nbz(a)} ?`, depart: `y = [r:f′(${nbz(a)})](x − ${par(a)}) + [b:f(${nbz(a)})]`,
+      pas: [{ q: `f(${nbz(a)}) = ?`, rep: fa, fleche: `on remplace x par ${nbz(a)} dans f(x)`, ligne: `f(${nbz(a)}) = [b:${nbz(fa)}]`, aide: `Remplace chaque x par ${par(a)} dans ${poly(c)}.` },
+        { q: 'f′(x) = ?', rep: polyCode(d), affiche: poly(d), fleche: 'on dérive f', ligne: `f′(x) = ${poly(d)}`, aide: `Morceau par morceau : (x²)′ = 2x, (ax)′ = a, un nombre seul → 0.` },
+        { q: `f′(${nbz(a)}) = ?`, rep: da, fleche: `on remplace x par ${nbz(a)} dans f′(x) : c'est la pente`, ligne: `f′(${nbz(a)}) = [r:${nbz(da)}]` },
+        { q: `y = [r:${nbz(da)}](x − ${par(a)}) + [b:${par(fa)}]. Développe et réduis : y = ?`, rep, affiche: poly([da, p]), fleche: 'on remplace dans y = f′(a)(x − a) + f(a)', ligne: `y = [v:${poly([da, p])}]`,
+          aide: `${nbz(da)} × x = ${terme(da, 1, true)}, ${nbz(da)} × ${par(-a)} = ${nbz(-da * a)}, puis + ${par(fa)}.` }],
+      fin: { q: 'Tangente : y = ?', rep, affiche: poly([da, p]), aide: `f(${nbz(a)}) = ${nbz(fa)}, f′(${nbz(a)}) = ${nbz(da)}, puis y = f′(a)(x − a) + f(a).` },
+      bravo: `Tangente : y = ${poly([da, p])}` }, palier);
+  }
+  function tirerTangente(k) {
+    if (k < 2) return [[1, HZ.ent(-4, 4), HZ.ent(-5, 5)], HZ.ent(1, 3)];
+    if (k < 4) return [[HZ.choix([1, 2, -1]), HZ.ent(-4, 4), HZ.ent(-5, 5)], HZ.ent(-3, 3)];
+    return [[HZ.choix([2, -2, 3]), HZ.ent(-5, 5), HZ.ent(-5, 5)], HZ.nonNul(-3, 3)];
+  }
+
   window.MODULES['derivation'] = {
     intro: 'Dériver, c\'est mesurer la **pente** d\'une courbe en un point. Grâce à elle, on sait si la fonction monte ou descend, et où elle atteint son maximum. C\'est l\'outil le plus puissant de l\'année, et les calculs restent simples : en première, on dérive des polynômes de degré 3 au plus.',
     activites: [
@@ -47,6 +97,12 @@ window.MODULES = window.MODULES || {};
           { q: 'f(x) = x². Taux de variation entre 1 et 4 ?', rep: 5, pourquoi: '(16 − 1) ÷ (4 − 1) = 15 ÷ 3 = 5.' },
           { q: 'f(x) = x², a = 1. Équation de la tangente : y = ?', rep: '2x-1', indice: '…x + …', pourquoi: 'f(1) = 1, f′(1) = 2 : y = 2(x − 1) + 1 = 2x − 1.' }
         ] },
+      { id: 'g-deriver', type: 'guide', titre: 'Pas à pas · Dériver un polynôme', n: 6,
+        consigne: 'Chaque morceau a sa couleur : on le dérive tout seul, puis on rassemble.',
+        fabrique: GUIDE6(exoDeriver, tirerDeriver) },
+      { id: 'g-tangente', type: 'guide', titre: 'Pas à pas · L\'équation d\'une tangente', n: 6,
+        consigne: 'f(a) [b:en bleu], la pente f′(a) [r:en rouge], puis la formule y = f′(a)(x − a) + f(a).',
+        fabrique: GUIDE6(exoTangente, tirerTangente) },
       { id: 'variations', type: 'ordre', titre: 'Étudier les variations, pas à pas',
         consigne: 'Remets dans l\'ordre la méthode complète.',
         enonce: 'Étudier les variations de f(x) = x² − 6x + 1 sur ℝ.',

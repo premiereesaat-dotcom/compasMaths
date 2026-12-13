@@ -34,6 +34,22 @@ window.MODULES = window.MODULES || {};
     return `<svg viewBox="0 0 300 160" class="graphe" role="img" aria-label="Pavage"><defs><clipPath id="pv-${type}"><rect x="10" y="10" width="280" height="140"/></clipPath></defs><g clip-path="url(#pv-${type})">${s}</g><rect class="t" x="10" y="10" width="280" height="140"/></svg>`;
   };
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  const NOMS = { 3: 'triangle équilatéral', 4: 'carré', 5: 'pentagone régulier', 6: 'hexagone régulier', 8: 'octogone régulier', 9: 'ennéagone régulier', 10: 'décagone régulier', 12: 'dodécagone régulier', 18: 'polygone régulier à 18 côtés', 20: 'polygone régulier à 20 côtés' };
+  function exoAngles(n, palier) {
+    const c = 360 / n, i = 180 - c;
+    return PAS({ q: `Pour un ${NOMS[n]} (${n} côtés) : angle au centre et angle intérieur ?`, depart: `[b:${n}] côtés`,
+      pas: [{ q: `Angle au centre : [r:360] ÷ [b:${n}] = ?`, rep: c, fleche: 'un tour complet (360°) partagé en n angles égaux', ligne: `angle au centre = [v:${nbz(c)}°]` },
+        { q: `Angle intérieur : 180 − [v:${nbz(c)}] = ?`, rep: i, fleche: 'l\'angle intérieur et l\'angle au centre font 180° ensemble', ligne: `angle intérieur = [r:${nbz(i)}°]` }],
+      fin: [{ q: 'Angle au centre (en degrés) :', rep: c, aide: '360 ÷ nombre de côtés.' }, { q: 'Angle intérieur (en degrés) :', rep: i, aide: '180 − l\'angle au centre.' }],
+      bravo: `${NOMS[n]} : ${nbz(c)}° au centre, ${nbz(i)}° à chaque sommet` }, palier);
+  }
+  const tirerAngles = k => [HZ.choix(k < 2 ? [3, 4, 6] : k < 4 ? [5, 8, 10] : [9, 12, 18, 20])];
+
   window.MODULES['polygones'] = {
     intro: 'Rosaces, carrelages, papiers peints, motifs textiles : le design graphique est plein de géométrie. Ce module est propre à la **série STD2A** : construire des polygones réguliers, trouver le motif de base d\'une frise ou d\'un pavage, et nommer les transformations qui le répètent.',
     activites: [
@@ -67,6 +83,9 @@ window.MODULES = window.MODULES || {};
           { q: 'Côté d\'un carré inscrit dans un cercle de rayon 3 cm ? (forme exacte acceptée)', rep: 3 * Math.SQRT2, affiche: '3√2 ≈ 4,24', tol: 0.01, unite: 'cm', pourquoi: 'La diagonale vaut 6, et côté × √2 = diagonale.' },
           { q: 'Hauteur d\'un triangle équilatéral de côté 2 cm ?', rep: Math.sqrt(3), affiche: '√3 ≈ 1,73', tol: 0.01, unite: 'cm', pourquoi: 'Pythagore : 2² = 1² + h², donc h² = 3.' }
         ] },
+      { id: 'g-angles', type: 'guide', titre: 'Pas à pas · Les angles d\'un polygone régulier', n: 6,
+        consigne: 'D\'abord l\'angle au centre, puis l\'angle à chaque sommet. Puis tu refais tout seul.',
+        fabrique: GUIDE6(exoAngles, tirerAngles) },
       { id: 'frises', type: 'qcm', titre: 'Quelle transformation dans la frise ?',
         consigne: 'Regarde comment on passe d\'un motif au suivant.',
         questions: [

@@ -35,7 +35,15 @@ Chaque module est **un seul fichier** `module-<nom>.js`.
 4. Pour un module **nouveau**, il faut aussi ajouter une ligne dans `plan.js` (et son nom dans la liste de `sw.js` pour qu'il marche hors ligne). La mise à jour te fournira alors ces deux fichiers prêts à déposer.
 
 ## Les calculs guidés pas à pas
-Dans « Les fractions pas à pas », « Nombres et calculs » (priorités) et « Calcul littéral » (développer, résoudre), chaque calcul est découpé en petites cases à remplir une par une, avec un schéma :
+Dans les bases (« Les fractions pas à pas », priorités dans « Nombres et calculs », développer et résoudre dans « Calcul littéral ») et dans les modules de première et de géométrie (activités « Pas à pas · … ») :
+- Pourcentages : appliquer une hausse ou une baisse, taux d'évolution, deux évolutions de suite, retrouver le prix de départ ;
+- Suites : un terme d'une suite arithmétique, d'une suite géométrique ;
+- Fonctions et droites : coefficient directeur, équation d'une droite ;
+- Dérivation : dériver un polynôme, équation d'une tangente ;
+- Paraboles : racines, axe et sommet depuis la forme factorisée ;
+- Polygones : angles d'un polygone régulier ; Espace : volume d'un cylindre.
+
+Chaque calcul est découpé en petites cases à remplir une par une, avec un schéma :
 - rouge pour le haut (le numérateur), bleu pour le bas (le dénominateur), vert pour ce qui change, jaune pour le calcul à faire d'abord ;
 - palier 1 : flèches et couleurs, avec l'explication sur chaque flèche ;
 - palier 2 : les couleurs restent, les flèches s'effacent, les nombres grandissent un peu ;
@@ -51,6 +59,7 @@ Aux paliers 1 et 2, une fois toutes les cases remplies, vient la reprise :
 - Première version : quinze modules.
 - Bases guidées pas à pas : ajouter `module-fractions.js`, et remplacer `app.js`, `style.css`, `plan.js`, `sw.js`, `svg.js`, `positionnement.js`, `module-nombres.js`, `module-litteral.js` et `README.md`. La progression des élèves est conservée.
 - Refaire le calcul en entier : remplacer `app.js`, `style.css`, `sw.js`, `module-fractions.js`, `module-nombres.js`, `module-litteral.js` et `README.md`. La progression des élèves est conservée.
+- Calculs guidés en première et en géométrie : remplacer `app.js`, `sw.js`, `module-pourcentages.js`, `module-suites.js`, `module-fonctions.js`, `module-derivation.js`, `module-polynomes.js`, `module-polygones.js`, `module-espace.js` et `README.md`. La progression des élèves est conservée.
 
 ## Bon à savoir
 - Après un dépôt sur GitHub, le site met quelques minutes à se mettre à jour en ligne.

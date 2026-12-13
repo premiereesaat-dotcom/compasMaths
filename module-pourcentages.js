@@ -12,6 +12,77 @@ window.MODULES = window.MODULES || {};
       <path class="t" d="M170 18v120" stroke-dasharray="4 4"/></svg>`;
   };
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  const evo = t => t >= 0 ? `augmente de ${nbz(t)} %` : `baisse de ${nbz(-t)} %`;
+  const cmTexte = t => `1 ${t >= 0 ? '+' : '−'} {${nbz(Math.abs(t))}|100}`;
+  const pasCM = t => ({ q: `Le coefficient multiplicateur : ${cmTexte(t)} = ?`, rep: arr(1 + t / 100),
+    fleche: t >= 0 ? `hausse de ${nbz(t)} % : on calcule 1 + ${nbz(t)}/100` : `baisse de ${nbz(-t)} % : on calcule 1 − ${nbz(-t)}/100`,
+    ligne: `CM = [v:${nbz(1 + t / 100)}]`, aide: `${nbz(Math.abs(t))}/100 = ${nbz(Math.abs(t) / 100)}, et 1 ${t >= 0 ? '+' : '−'} ${nbz(Math.abs(t) / 100)} = ${nbz(1 + t / 100)}.` });
+  function exoAppliquer(v, t, palier) {
+    const cm = arr(1 + t / 100), f = arr(v * cm);
+    return PAS({ q: `Un prix de ${nbz(v)} € ${evo(t)}. Quel est le nouveau prix ?`, depart: `Prix de départ : [b:${nbz(v)} €]`,
+      pas: [pasCM(t),
+        { q: `Nouveau prix : [b:${nbz(v)}] × [v:${nbz(cm)}] = ?`, rep: f, fleche: 'on multiplie le prix de départ par le CM', ligne: `[b:${nbz(v)}] × [v:${nbz(cm)}] = [r:${nbz(f)} €]` }],
+      fin: { q: 'Nouveau prix (en €) :', rep: f, aide: `On multiplie par le coefficient : ${nbz(v)} × ${nbz(cm)} = ${nbz(f)}.` },
+      bravo: `${nbz(v)} × ${nbz(cm)} = ${nbz(f)} €` }, palier);
+  }
+  function tirerAppliquer(k) {
+    const prix = [20, 40, 50, 60, 80, 100, 120, 150, 200];
+    if (k < 2) return [HZ.choix(prix), HZ.choix([10, 20, 50])];
+    if (k < 4) return [HZ.choix(prix), -HZ.choix([10, 20, 25, 30, 50])];
+    return [HZ.choix([40, 60, 80, 120, 200]), HZ.choix([5, 15, 12, -5, -15, -40])];
+  }
+  function exoTaux(v0, t, palier) {
+    const v1 = arr(v0 * (1 + t / 100)), d = arr(v1 - v0), q = arr(d / v0);
+    return PAS({ q: `Une valeur passe de ${nbz(v0)} à ${nbz(v1)}. Quel est le taux d'évolution ?`, depart: `De [b:${nbz(v0)}] à [r:${nbz(v1)}]`,
+      pas: [{ q: `L'écart : [r:${nbz(v1)}] − [b:${nbz(v0)}] = ?`, rep: d, fleche: 'on calcule l\'écart : arrivée − départ', ligne: `écart = [v:${nbz(d)}]`, aide: `Arrivée moins départ : ${nbz(v1)} − ${nbz(v0)}. Si ça baisse, l'écart est négatif.` },
+        { q: `On divise par la valeur de départ : [v:${nbz(d)}] ÷ [b:${nbz(v0)}] = ?`, rep: q, fleche: 'on divise l\'écart par la valeur de départ', ligne: `${nbz(d)} ÷ ${nbz(v0)} = [v:${nbz(q)}]` },
+        { q: `En pourcentage : ${nbz(q)} × 100 = ?`, rep: t, fleche: 'on multiplie par 100 pour l\'écrire en %', ligne: `taux = [r:${t > 0 ? '+' : ''}${nbz(t)} %]` }],
+      fin: { q: 'Taux d\'évolution en % (avec − si c\'est une baisse) :', rep: t, aide: `(arrivée − départ) ÷ départ : (${nbz(v1)} − ${nbz(v0)}) ÷ ${nbz(v0)} = ${nbz(q)}, soit ${nbz(t)} %.` },
+      bravo: `De ${nbz(v0)} à ${nbz(v1)} : ${t > 0 ? '+' : ''}${nbz(t)} %` }, palier);
+  }
+  function tirerTaux(k) {
+    let v0, t;
+    do {
+      if (k < 2) { v0 = HZ.choix([20, 40, 50, 80, 100, 200]); t = HZ.choix([10, 20, 25, 50]); }
+      else if (k < 4) { v0 = HZ.choix([20, 40, 50, 80, 100, 200]); t = -HZ.choix([10, 20, 25, 50]); }
+      else { v0 = HZ.choix([40, 60, 80, 120, 150, 250]); t = HZ.choix([5, 15, 30, 60, -15, -30, -40]); }
+    } while (!Number.isInteger(arr(v0 * (1 + t / 100))));
+    return [v0, t];
+  }
+  function exoSucc(t1, t2, palier) {
+    const c1 = arr(1 + t1 / 100), c2 = arr(1 + t2 / 100), c = arr(c1 * c2), t = arr((c - 1) * 100);
+    return PAS({ q: `Un prix ${evo(t1)}, puis ${evo(t2)}. Quelle est l'évolution globale ?`, depart: `${t1 > 0 ? '+' : '−'} ${nbz(Math.abs(t1))} % puis ${t2 > 0 ? '+' : '−'} ${nbz(Math.abs(t2))} %`,
+      pas: [Object.assign(pasCM(t1), { q: `1ʳᵉ évolution, le coefficient : ${cmTexte(t1)} = ?`, ligne: `CM₁ = [v:${nbz(c1)}]` }),
+        Object.assign(pasCM(t2), { q: `2ᵉ évolution, le coefficient : ${cmTexte(t2)} = ?`, ligne: `CM₂ = [v:${nbz(c2)}]` }),
+        { q: `Coefficient global : [v:${nbz(c1)}] × [v:${nbz(c2)}] = ?`, rep: c, fleche: 'on multiplie les coefficients (on n\'additionne pas les taux)', ligne: `CM global = [r:${nbz(c)}]` },
+        { q: `Évolution globale en % : (${nbz(c)} − 1) × 100 = ?`, rep: t, fleche: 'on revient à un pourcentage : (CM − 1) × 100', ligne: `soit [r:${t > 0 ? '+' : ''}${nbz(t)} %]`, aide: `${nbz(c)} − 1 = ${nbz(arr(c - 1))}, puis × 100. Si c'est négatif, c'est une baisse.` }],
+      fin: { q: 'Évolution globale en % (avec − si c\'est une baisse) :', rep: t, aide: `On multiplie les coefficients : ${nbz(c1)} × ${nbz(c2)} = ${nbz(c)}, soit ${nbz(t)} %.` },
+      bravo: `${nbz(c1)} × ${nbz(c2)} = ${nbz(c)} : ${t > 0 ? '+' : ''}${nbz(t)} %${t1 === -t2 ? ' (et pas 0 % !)' : ''}` }, palier);
+  }
+  function tirerSucc(k) {
+    if (k < 2) return HZ.choix([[10, 10], [20, 10], [50, 20], [10, 50], [20, 20]]);
+    if (k < 4) return HZ.choix([[20, -20], [10, -10], [50, -50], [25, -20], [50, -20]]);
+    return HZ.choix([[-10, -10], [30, -10], [-20, 5], [-50, 10], [40, -25], [-20, -20]]);
+  }
+  function exoInitial(v0, t, palier) {
+    const cm = arr(1 + t / 100), v1 = arr(v0 * cm);
+    return PAS({ q: `Après ${t >= 0 ? 'une hausse' : 'une baisse'} de ${nbz(Math.abs(t))} %, un prix vaut ${nbz(v1)} €. Quel était le prix avant ?`, depart: `Prix après : [r:${nbz(v1)} €]`,
+      pas: [pasCM(t),
+        { q: `Pour revenir en arrière, on divise : [r:${nbz(v1)}] ÷ [v:${nbz(cm)}] = ?`, rep: v0, fleche: 'pour remonter le temps, on divise par le CM', ligne: `[r:${nbz(v1)}] ÷ [v:${nbz(cm)}] = [b:${nbz(v0)} €]`, aide: `Vérifie : ${nbz(v0)} × ${nbz(cm)} = ${nbz(v1)}.` }],
+      fin: { q: 'Prix de départ (en €) :', rep: v0, aide: `On divise par le coefficient : ${nbz(v1)} ÷ ${nbz(cm)} = ${nbz(v0)}.` },
+      bravo: `${nbz(v1)} ÷ ${nbz(cm)} = ${nbz(v0)} € (vérifie : ${nbz(v0)} × ${nbz(cm)} = ${nbz(v1)})` }, palier);
+  }
+  function tirerInitial(k) {
+    if (k < 2) return [HZ.choix([20, 40, 50, 80, 100, 200]), HZ.choix([10, 20, 25, 50])];
+    if (k < 4) return [HZ.choix([20, 40, 60, 80, 100, 200]), -HZ.choix([20, 25, 50])];
+    return [HZ.choix([40, 60, 80, 100, 120, 200]), HZ.choix([5, 15, 60, -10, -30])];
+  }
+
   window.MODULES['pourcentages'] = {
     intro: 'Soldes, hausses de prix, taux de remplissage d\'une palette, part d\'un budget de projet… Les pourcentages sont partout, et ils font à eux seuls une bonne partie des automatismes de l\'épreuve. Le secret tient en un mot : **coefficient multiplicateur**.',
     activites: [
@@ -54,6 +125,18 @@ window.MODULES = window.MODULES || {};
           { q: '60 % des visiteurs d\'une expo ont moins de 25 ans, et la moitié d\'entre eux sont des lycéens. Quelle proportion de lycéens parmi tous les visiteurs, en % ?', rep: 30, unite: '%', pourquoi: '0,6 × 0,5 = 0,3.' },
           { q: 'Hausse de 10 % puis nouvelle hausse de 10 %. Taux global en % ?', rep: 21, unite: '%', pourquoi: '1,1 × 1,1 = 1,21, soit + 21 %.' }
         ] },
+      { id: 'g-appliquer', type: 'guide', titre: 'Pas à pas · Appliquer une hausse ou une baisse', n: 6,
+        consigne: 'Le coefficient [v:en vert], le prix de départ [b:en bleu], le résultat [r:en rouge]. Puis tu refais tout seul.',
+        fabrique: GUIDE6(exoAppliquer, tirerAppliquer) },
+      { id: 'g-taux', type: 'guide', titre: 'Pas à pas · Le taux d\'évolution', n: 6,
+        consigne: 'Écart, division, pourcentage : trois petits calculs. Une baisse donne un taux négatif.',
+        fabrique: GUIDE6(exoTaux, tirerTaux) },
+      { id: 'g-succ', type: 'guide', titre: 'Pas à pas · Deux évolutions de suite', n: 6,
+        consigne: 'On multiplie les coefficients, on n\'additionne jamais les taux.',
+        fabrique: GUIDE6(exoSucc, tirerSucc) },
+      { id: 'g-initial', type: 'guide', titre: 'Pas à pas · Retrouver le prix de départ', n: 6,
+        consigne: 'Pour revenir en arrière, on divise par le coefficient.',
+        fabrique: GUIDE6(exoInitial, tirerInitial) },
       { id: 'pieges', type: 'qcm', titre: 'Les pièges classiques',
         consigne: 'Ces questions tombent souvent. Lis bien les explications.',
         questions: [

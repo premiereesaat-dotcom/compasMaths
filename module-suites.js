@@ -11,6 +11,41 @@ window.MODULES = window.MODULES || {};
       r => nuage(a, 'e', r) + nuage(g, '', r));
   };
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  const ind = n => String(n).split('').map(c => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
+  function exoArith(a, r, n, palier) {
+    const nr = n * r, un = a + nr;
+    return PAS({ q: `Suite arithmétique : u₀ = ${nbz(a)} et raison r = ${nbz(r)}. Calcule u${ind(n)}.`, depart: `u₀ = [b:${nbz(a)}], r = [r:${nbz(r)}]`,
+      pas: [{ q: `Pour aller de u₀ à u${ind(n)}, combien de fois ajoute-t-on la raison ?`, rep: n, fleche: 'de u₀ à uₙ, on ajoute n fois la raison', ligne: `on ajoute [v:${n}] fois [r:${nbz(r)}]`, aide: `De u₀ à u₁ : 1 fois, de u₀ à u₂ : 2 fois… de u₀ à u${ind(n)} : ${n} fois.` },
+        { q: `[v:${n}] × [r:${par(r)}] = ?`, rep: nr, fleche: 'n fois la raison : n × r', ligne: `${n} × ${par(r)} = [v:${nbz(nr)}]` },
+        { q: `u${ind(n)} = [b:${nbz(a)}] + ${par(nr)} = ?`, rep: un, fleche: 'on ajoute au premier terme', ligne: `u${ind(n)} = [r:${nbz(un)}]` }],
+      fin: { q: `u${ind(n)} = ?`, rep: un, aide: `uₙ = u₀ + n × r : ${nbz(a)} + ${n} × ${par(r)} = ${nbz(un)}.` },
+      bravo: `u${ind(n)} = ${nbz(a)} + ${n} × ${par(r)} = ${nbz(un)}` }, palier);
+  }
+  function tirerArith(k) {
+    if (k < 2) return [HZ.ent(1, 10), HZ.ent(2, 5), HZ.ent(3, 6)];
+    if (k < 4) return [HZ.ent(10, 50), -HZ.ent(2, 6), HZ.ent(5, 10)];
+    return [HZ.ent(-20, 30), HZ.choix([-1, 1]) * HZ.ent(3, 9), HZ.ent(10, 25)];
+  }
+  function exoGeo(u0, q, n, palier) {
+    const t = [u0];
+    for (let i = 1; i <= n; i++) t.push(arr(t[i - 1] * q));
+    return PAS({ q: `Suite géométrique : u₀ = ${nbz(u0)} et raison q = ${nbz(q)}. Calcule u${ind(n)}.`, depart: `u₀ = [b:${nbz(u0)}], q = [r:${nbz(q)}]`,
+      pas: t.slice(1).map((v, i) => ({ q: `u${ind(i + 1)} = ${i ? `[v:${nbz(t[i])}]` : `[b:${nbz(u0)}]`} × [r:${par(q)}] = ?`, rep: v,
+        fleche: i ? 'encore × la raison' : 'pour passer au terme suivant, on multiplie par la raison', ligne: `u${ind(i + 1)} = [v:${nbz(v)}]` })),
+      fin: { q: `u${ind(n)} = ?`, rep: t[n], aide: `On multiplie ${n} fois par ${nbz(q)} : ${t.map(nbz).join(' → ')}.` },
+      bravo: `${t.map(nbz).join(' → ')} : u${ind(n)} = ${nbz(t[n])}` }, palier);
+  }
+  function tirerGeo(k) {
+    if (k < 2) return [HZ.ent(1, 5), HZ.choix([2, 3]), 3];
+    if (k < 4) return [HZ.choix([16, 32, 48, 64, 80]), 0.5, HZ.choix([3, 4])];
+    return HZ.choix([[HZ.ent(1, 5), -2, 4], [HZ.ent(2, 9), 10, 3], [HZ.choix([100, 200, 500]), 1.1, 2], [HZ.ent(1, 3), 3, 4]]);
+  }
+
   window.MODULES['suites'] = {
     intro: 'Une suite, c\'est une liste de nombres numérotés : u₀, u₁, u₂… Elles décrivent ce qui évolue étape par étape : une épargne, le nombre d\'abonnés d\'un compte, la taille d\'un motif qu\'on agrandit. Deux familles à connaître : **arithmétique** (on ajoute toujours la même chose) et **géométrique** (on multiplie toujours par la même chose).',
     activites: [
@@ -57,6 +92,12 @@ window.MODULES = window.MODULES || {};
           { q: '80 ; 40 ; 20 ; 10… est géométrique. Quelle est sa raison ?', rep: 0.5, pourquoi: '40 ÷ 80 = 0,5.' },
           { q: 'Un compte a 500 abonnés et en gagne 5 % par mois. Combien en aura-t-il au bout d\'un mois ?', rep: 525, pourquoi: '500 × 1,05 = 525.' }
         ] },
+      { id: 'g-arith', type: 'guide', titre: 'Pas à pas · Un terme d\'une suite arithmétique', n: 6,
+        consigne: 'On compte combien de fois on ajoute la raison, puis on calcule. Le premier terme [b:en bleu], la raison [r:en rouge].',
+        fabrique: GUIDE6(exoArith, tirerArith) },
+      { id: 'g-geo', type: 'guide', titre: 'Pas à pas · Un terme d\'une suite géométrique', n: 6,
+        consigne: 'Terme après terme, on multiplie par la raison. Puis tu refais tout seul.',
+        fabrique: GUIDE6(exoGeo, tirerGeo) },
       { id: 'modeliser', type: 'qcm', titre: 'Modéliser une situation',
         consigne: 'Quelle suite décrit chaque situation ?',
         questions: [

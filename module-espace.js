@@ -38,6 +38,22 @@ window.MODULES = window.MODULES || {};
   const sectionRect = [[0.5, 0, 0], [0.5, 1, 0], [0.5, 1, 1], [0.5, 0, 1]];
   const sectionHexa = [[0.5, 0, 0], [1, 0, 0.5], [1, 0.5, 1], [0.5, 1, 1], [0, 1, 0.5], [0, 0.5, 0]];
 
+  /* ---------- Calculs guidés pas à pas (même méthode que les bases) ---------- */
+  const PAS = (d, palier) => window.COMPAS.pasAPas(d, palier);
+  const GUIDE6 = (exo, tirer) => k => window.COMPAS.reprendre(exo, tirer, window.COMPAS.palierDe(k, 6), k);
+  const HZ = window.HASARD, nbz = HZ.nb, par = v => v < 0 ? `(${nbz(v)})` : nbz(v);
+  const arr = v => Math.round(v * 1e6) / 1e6;
+  function exoCylindre(r, h, palier) {
+    const r2 = r * r, v = r2 * h;
+    return PAS({ q: `Volume d'un cylindre de rayon ${nbz(r)} cm et de hauteur ${nbz(h)} cm (valeur exacte, avec π) ?`, depart: `V = π × [r:r]² × [b:h]`,
+      pas: [{ q: `[r:${nbz(r)}]² = ?`, rep: r2, fleche: 'on met le rayon au carré : r × r', ligne: `r² = [r:${nbz(r2)}]`, aide: `${nbz(r)} × ${nbz(r)}.` },
+        { q: `[r:${nbz(r2)}] × [b:${nbz(h)}] = ?`, rep: v, fleche: 'on multiplie par la hauteur', ligne: `r² × h = [v:${nbz(v)}]` },
+        { q: 'Le volume exact (écris par exemple 12π) :', rep: `${v}*pi`, affiche: `${nbz(v)}π`, fleche: 'on garde π dans la réponse', ligne: `V = [v:${nbz(v)}π] cm³`, aide: `${nbz(v)} × π, qu'on écrit ${nbz(v)}π.` }],
+      fin: { q: 'Volume exact en cm³ (avec π) :', rep: `${v}*pi`, affiche: `${nbz(v)}π`, aide: `π × ${nbz(r)}² × ${nbz(h)} = ${nbz(v)}π.` },
+      bravo: `V = π × ${nbz(r)}² × ${nbz(h)} = ${nbz(v)}π cm³ (environ ${nbz(Math.round(v * Math.PI))} cm³)` }, palier);
+  }
+  const tirerCylindre = k => k < 2 ? [HZ.ent(1, 3), HZ.ent(2, 6)] : k < 4 ? [HZ.ent(3, 6), HZ.ent(2, 10)] : [HZ.choix([0.5, 1.5, 2.5, 4, 5, 7]), HZ.ent(4, 12)];
+
   window.MODULES['espace'] = {
     intro: 'Dessiner un objet en volume sur une feuille plate, c\'est le quotidien en arts appliqués. Ce module est propre à la **série STD2A** : la **perspective cavalière**, le repère de l\'espace, le cylindre, et les **sections planes** du cube et du cylindre, dont la fameuse ellipse.',
     activites: [
@@ -90,6 +106,9 @@ window.MODULES = window.MODULES || {};
           { q: 'Une boîte cylindrique de rayon 4 cm et de hauteur 10 cm. Longueur de l\'étiquette qui en fait le tour, en cm (au dixième) ?', rep: 8 * Math.PI, affiche: '8π ≈ 25,1', tol: 0.1, unite: 'cm', pourquoi: 'C\'est le périmètre du cercle : 2π × 4.' },
           { q: 'Dans un cube d\'arête 10 cm, une section passe par les milieux de 6 arêtes. C\'est un hexagone régulier de côté… (en cm, forme exacte acceptée : 5√2)', rep: 5 * Math.SQRT2, affiche: '5√2 ≈ 7,07', tol: 0.02, unite: 'cm', pourquoi: 'Chaque côté relie deux milieux d\'arêtes d\'une même face : c\'est l\'hypoténuse d\'un triangle rectangle de côtés 5 et 5.' }
         ] },
+      { id: 'g-cylindre', type: 'guide', titre: 'Pas à pas · Le volume d\'un cylindre', n: 6,
+        consigne: 'Le rayon [r:en rouge], la hauteur [b:en bleu]. On garde π dans la réponse.',
+        fabrique: GUIDE6(exoCylindre, tirerCylindre) },
       { id: 'construire', type: 'ordre', titre: 'Dessiner un cercle en perspective',
         consigne: 'Remets dans l\'ordre la construction de l\'ellipse sur le dessus d\'un cube.',
         etapes: ['Dessiner le carré du dessus en perspective : c\'est un parallélogramme.', 'Placer les milieux des 4 côtés du parallélogramme.', 'Tracer les deux diagonales pour trouver le centre.', 'Tracer l\'ellipse en passant par les 4 milieux, tangente aux côtés.', 'Repasser l\'ellipse d\'un trait sûr et effacer les tracés de construction.'],

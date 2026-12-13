@@ -2,7 +2,7 @@
    À chaque ouverture avec du réseau, ils sont remis à jour en arrière-plan.
    Les seize modules prévus sont déjà dans la liste. Un module ajouté plus tard sous un autre nom
    marche en ligne ; pour qu'il marche aussi hors ligne, ajoute son nom ici. */
-const CACHE = 'compas-v3';
+const CACHE = 'compas-v4';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'plan.js', 'svg.js', 'positionnement.js', 'manifest.json',
   'icone.svg', 'icone-192.png', 'icone-512.png', 'apple-touch-icon.png',
